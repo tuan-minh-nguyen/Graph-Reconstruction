@@ -24,7 +24,7 @@ theorem colouringProbability_mono_event {A B : Set (V → C)} (h : A ⊆ B) :
     colouringProbability A ≤ colouringProbability B := by
   have hc : Nat.card A ≤ Nat.card B :=
     Nat.card_le_card_of_injective (fun x : A => (⟨x.val, h x.property⟩ : B))
-      (fun x y hxy => Subtype.ext (congrArg Subtype.val hxy))
+      (fun x y hxy => Subtype.ext (congrArg (fun z : B => z.val) hxy))
   unfold colouringProbability
   exact div_le_div_of_nonneg_right (Nat.cast_le.mpr hc) (Nat.cast_nonneg _)
 
@@ -133,7 +133,6 @@ theorem colouringProbability_triple_and_match_le [DecidableEq V]
       _ = _ := by
         rw [colouringProbability_monochromatic _ ⟨z, Finset.mem_insert_self _ _⟩,
           Finset.card_insert_of_notMem hz, hT]
-        norm_num
   · have hd : Disjoint T ({w, z} : Finset V) := by
       apply Finset.disjoint_left.mpr
       intro x hx hpair
@@ -148,7 +147,6 @@ theorem colouringProbability_triple_and_match_le [DecidableEq V]
     have hp : ({w, z} : Finset V).card = 2 := by simp [hwz]
     rw [hevent, colouringProbability_monochromatic_disjoint T _
       (Finset.card_pos.mp (by omega)) ⟨w, by simp⟩ hd, hT, hp]
-    norm_num
 
 /-- The individual witness estimate in condition (iv) of Lemma 2.1. -/
 theorem colouringProbability_triple_and_nonsingleton_le [DecidableEq V]
@@ -349,9 +347,10 @@ theorem colouringProbability_exists_badTripleNoOutside_le
       have h := (Finset.mem_filter.mp hq).2
       have htriple : ({q.1, p q.1, q.2} : Finset V).card = 3 := by
         simp [hne q.1, h.1.symm, h.2.symm]
-      rw [E, colouringProbability_monochromatic _
+      change colouringProbability {ξ : V → C |
+        monochromatic ξ ({q.1, p q.1, q.2} : Finset V)} = _
+      rw [colouringProbability_monochromatic _
         (Finset.card_pos.mp (by omega)), htriple]
-      norm_num
     _ = (I.card : ℚ) / (Fintype.card C : ℚ) ^ 2 := by
       simp [div_eq_mul_inv]
     _ ≤ _ := by

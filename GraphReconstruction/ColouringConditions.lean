@@ -80,6 +80,7 @@ theorem colouringProbability_prescribe_fresh
   unfold colouringProbability
   rw [hc, Nat.cast_mul]
   field_simp [hm, hn]
+  rfl
 
 /-- The probability of agreement at two distinct vertices. -/
 theorem colouringProbability_equal_pair (u v : V) (huv : u ≠ v) :
@@ -121,9 +122,12 @@ theorem colouringProbability_pair_and_match (u v x w : V)
     intro ξ η h
     change (ξ u = ξ v) ↔ (η u = η v)
     rw [h u hxu.symm, h v hxv.symm]
-  rw [colouringProbability_prescribe_fresh _ x w hxw hi,
-    colouringProbability_equal_pair u v huv]
-  field_simp [show (Fintype.card C : ℚ) ≠ 0 by positivity] <;> ring
+  calc
+    _ = colouringProbability {ξ : V → C | ξ u = ξ v} / (Fintype.card C : ℚ) :=
+      colouringProbability_prescribe_fresh _ x w hxw hi
+    _ = _ := by
+      rw [colouringProbability_equal_pair u v huv]
+      field_simp [show (Fintype.card C : ℚ) ≠ 0 by positivity] <;> ring
 
 /-- Three prescribed equalities in which x and then y are fresh vertices. -/
 theorem colouringProbability_pair_and_two_matches (u v x y w z : V)
@@ -135,9 +139,12 @@ theorem colouringProbability_pair_and_two_matches (u v x y w z : V)
     intro ξ η h
     change (ξ u = ξ v ∧ ξ x = ξ w) ↔ (η u = η v ∧ η x = η w)
     rw [h u hyu.symm, h v hyv.symm, h x hyx.symm, h w hyw.symm]
-  rw [colouringProbability_prescribe_fresh _ y z hyz hi,
-    colouringProbability_pair_and_match u v x w huv hxu hxv hxw]
-  field_simp [show (Fintype.card C : ℚ) ≠ 0 by positivity] <;> ring
+  calc
+    _ = colouringProbability {ξ : V → C | ξ u = ξ v ∧ ξ x = ξ w} /
+        (Fintype.card C : ℚ) := colouringProbability_prescribe_fresh _ y z hyz hi
+    _ = _ := by
+      rw [colouringProbability_pair_and_match u v x w huv hxu hxv hxw]
+      field_simp [show (Fintype.card C : ℚ) ≠ 0 by positivity] <;> ring
 
 theorem not_singletonColourAt_iff (ξ : V → C) (x : V) :
     ¬ singletonColourAt ξ x ↔ ∃ w : V, w ≠ x ∧ ξ w = ξ x := by
@@ -318,10 +325,11 @@ theorem colouringProbability_badCommonNeighbour_real_le (L : Finset V) (x : V)
       (Fintype.card V : ℚ) / (Fintype.card C : ℚ) :=
     (colouringProbability_mono_event (fun _ h => h.1)).trans
       (colouringProbability_nonsingletonAt_le x)
-  have h2 := colouringProbability_badCommonNeighbour_le L x hx
+  have h2 := colouringProbability_badCommonNeighbour_le (C := C) L x hx
   apply min_leaf_bound (by positivity) (by positivity) (by positivity)
-  · exact_mod_cast h1
-  · exact_mod_cast h2
+  · simpa only [Rat.cast_div, Rat.cast_natCast] using (Rat.cast_le (K := ℝ)).mpr h1
+  · simpa only [Rat.cast_div, Rat.cast_mul, Rat.cast_pow, Rat.cast_natCast] using
+      (Rat.cast_le (K := ℝ)).mpr h2
 
 /-- All common-neighbour leaf collisions satisfy the n²/m^(3/2) bound.
 The only required combinatorial property is that each leaf belongs to at
@@ -433,9 +441,12 @@ theorem colouringProbability_three_nonsingletons_le (a b c : V)
     have hzb : z ≠ b := fun h => h3 (h ▸ hz)
     exact Or.inr ⟨(x,y,z), by simp [I, hxa, hxb, hxc, hya, hyb, hyc, hza, hzb, hzc],
       ⟨hx.symm, hy.symm⟩, hz.symm⟩
-  have hA := colouringProbability_pair_and_nonsingleton_le a b c hab hac.symm hbc.symm
-  have hB := colouringProbability_pair_and_nonsingleton_le a c b hac hab.symm hbc
-  have hD := colouringProbability_pair_and_nonsingleton_le b c a hbc hab hac
+  have hA : colouringProbability A ≤ (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2 :=
+    colouringProbability_pair_and_nonsingleton_le (C := C) a b c hab hac.symm hbc.symm
+  have hB : colouringProbability B ≤ (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2 :=
+    colouringProbability_pair_and_nonsingleton_le (C := C) a c b hac hab.symm hbc
+  have hD : colouringProbability D ≤ (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2 :=
+    colouringProbability_pair_and_nonsingleton_le (C := C) b c a hbc hab hac
   have hF : colouringProbability F ≤ (Fintype.card V : ℚ) ^ 3 /
       (Fintype.card C : ℚ) ^ 3 := by
     calc
@@ -458,15 +469,20 @@ theorem colouringProbability_three_nonsingletons_le (a b c : V)
         exact_mod_cast (show I.card ≤ (Fintype.card V) ^ 3 by simpa [pow_succ, mul_assoc] using h)
   have hAB : colouringProbability (A ∪ B) ≤
       2 * (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2 := by
-    have h := colouringProbability_union_le A B
-    change colouringProbability A ≤ _ at hA
-    change colouringProbability B ≤ _ at hB
-    linarith
+    calc
+      _ ≤ colouringProbability A + colouringProbability B :=
+        colouringProbability_union_le A B
+      _ ≤ (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2 +
+          (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2 := add_le_add hA hB
+      _ = _ := by ring
   have hABD : colouringProbability ((A ∪ B) ∪ D) ≤
       3 * (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2 := by
-    have h := colouringProbability_union_le (A ∪ B) D
-    change colouringProbability D ≤ _ at hD
-    linarith
+    calc
+      _ ≤ colouringProbability (A ∪ B) + colouringProbability D :=
+        colouringProbability_union_le (A ∪ B) D
+      _ ≤ 2 * (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2 +
+          (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2 := add_le_add hAB hD
+      _ = _ := by ring
   exact (colouringProbability_mono_event hsub).trans
     ((colouringProbability_union_le ((A ∪ B) ∪ D) F).trans (add_le_add hABD hF))
 
@@ -642,7 +658,7 @@ theorem colouringProbability_badWitnessSets_le
         hx.1 hx.2 hy.1 hy.2 hp.2.2
     _ = (I.card : ℚ) * (1 / (Fintype.card C : ℚ) ^ 2 +
         (Fintype.card V : ℚ) ^ 2 / (Fintype.card C : ℚ) ^ 3) := by
-      simp [nsmul_eq_mul]
+      simp only [Finset.sum_const, nsmul_eq_mul]
     _ ≤ _ := by
       have hc := I.card_le_univ
       simp only [Fintype.card_prod] at hc
@@ -891,12 +907,14 @@ theorem colouringProbability_badPairOutside_le (G : SimpleGraph V)
       (fun q z hz => ⟨((mem_outsideNeighbourUnion G q.1 q.2 z).mp hz).1,
         ((mem_outsideNeighbourUnion G q.1 q.2 z).mp hz).2.1⟩)
     change colouringProbability A ≤ _ at h
-    exact_mod_cast h
+    simpa only [Rat.cast_add, Rat.cast_div, Rat.cast_mul, Rat.cast_pow,
+      Rat.cast_natCast, Rat.cast_ofNat] using (Rat.cast_le (K := ℝ)).mpr h
   have hB : (colouringProbability B : ℝ) ≤
       2 * (Fintype.card V : ℝ) / (Fintype.card C : ℝ) := by
     have h := colouringProbability_lowDegreeEdge_le (C := C) G
     change colouringProbability B ≤ _ at h
-    exact_mod_cast h
+    simpa only [Rat.cast_add, Rat.cast_div, Rat.cast_mul, Rat.cast_pow,
+      Rat.cast_natCast, Rat.cast_ofNat] using (Rat.cast_le (K := ℝ)).mpr h
   have hD : (colouringProbability D : ℝ) ≤
       (Fintype.card V : ℝ) ^ 2 / (Fintype.card C : ℝ) ^ (3 / 2 : ℝ) :=
     colouringProbability_badLeafCollision_le G
@@ -940,34 +958,40 @@ theorem colouringProbability_badReconstructionColouring_le
     have h := colouringProbability_exists_colourClass_card_ge_four_le (V := V) (C := C)
     have h' : (colouringProbability A : ℝ) ≤ ((Fintype.card V).choose 4 : ℝ) / m ^ 3 := by
       change colouringProbability A ≤ _ at h
-      exact_mod_cast h
+      simpa only [Rat.cast_add, Rat.cast_div, Rat.cast_mul, Rat.cast_pow,
+        Rat.cast_natCast, Rat.cast_ofNat, n, m] using (Rat.cast_le (K := ℝ)).mpr h
     exact h'.trans (div_le_div_of_nonneg_right
       (by dsimp [n]; exact_mod_cast Nat.choose_le_pow (Fintype.card V) 4) (by positivity))
   have hB : (colouringProbability B : ℝ) ≤ 2 * n / m := by
     have h := colouringProbability_noSingletonEdge_le (C := C) G hG
     change colouringProbability B ≤ _ at h
-    exact_mod_cast h
+    simpa only [Rat.cast_add, Rat.cast_div, Rat.cast_mul, Rat.cast_pow,
+      Rat.cast_natCast, Rat.cast_ofNat, n, m] using (Rat.cast_le (K := ℝ)).mpr h
   have hD : (colouringProbability D : ℝ) ≤ n / m + 3 * n ^ 2 / m ^ 2 + n ^ 4 / m ^ 3 := by
     have h := colouringProbability_exists_noUniqueNeighbourColour_le (C := C) G hG
     change colouringProbability D ≤ _ at h
-    exact_mod_cast h
+    simpa only [Rat.cast_add, Rat.cast_div, Rat.cast_mul, Rat.cast_pow,
+      Rat.cast_natCast, Rat.cast_ofNat, n, m] using (Rat.cast_le (K := ℝ)).mpr h
   have hE : (colouringProbability E : ℝ) ≤
       n ^ 2 / m ^ 2 + n ^ 4 / m ^ 3 + 2 * n / m + n ^ 2 / m ^ (3 / 2 : ℝ) :=
     colouringProbability_badPairOutside_le G hG hn
   have hF : (colouringProbability F : ℝ) ≤ n ^ 2 / m ^ 2 + n ^ 4 / m ^ 3 := by
     have h := colouringProbability_badPairDifference_le (C := C) G
     change colouringProbability F ≤ _ at h
-    exact_mod_cast h
+    simpa only [Rat.cast_add, Rat.cast_div, Rat.cast_mul, Rat.cast_pow,
+      Rat.cast_natCast, Rat.cast_ofNat, n, m] using (Rat.cast_le (K := ℝ)).mpr h
   have hH : (colouringProbability H : ℝ) ≤ n ^ 2 / m ^ 2 := by
     have h := colouringProbability_exists_badTripleNoOutside_le (C := C) G hG
     change colouringProbability H ≤ _ at h
-    exact_mod_cast h
+    simpa only [Rat.cast_add, Rat.cast_div, Rat.cast_mul, Rat.cast_pow,
+      Rat.cast_natCast, Rat.cast_ofNat, n, m] using (Rat.cast_le (K := ℝ)).mpr h
   have hJ : (colouringProbability J : ℝ) ≤ 8 * n ^ 4 / m ^ 3 := by
     have h := colouringProbability_exists_badTripleWitness_le (C := C) G
     have h' : (colouringProbability J : ℝ) ≤ 8 * ((Fintype.card V).choose 3 : ℝ) *
         n / m ^ 3 := by
       change colouringProbability J ≤ _ at h
-      exact_mod_cast h
+      simpa only [Rat.cast_add, Rat.cast_div, Rat.cast_mul, Rat.cast_pow,
+        Rat.cast_natCast, Rat.cast_ofNat, n, m] using (Rat.cast_le (K := ℝ)).mpr h
     have hc : ((Fintype.card V).choose 3 : ℝ) ≤ n ^ 3 := by
       dsimp [n]
       exact_mod_cast Nat.choose_le_pow (Fintype.card V) 3
@@ -982,6 +1006,7 @@ theorem colouringProbability_badReconstructionColouring_le
     12 * (n / m + n ^ 2 / m ^ (3 / 2 : ℝ) + n ^ 4 / m ^ 3)
   have hsum : (colouringProbability (A ∪ (B ∪ (D ∪ (E ∪ (F ∪ (H ∪ J)))))) : ℝ) ≤
       5 * n / m + 6 * n ^ 2 / m ^ 2 + n ^ 2 / m ^ (3 / 2 : ℝ) + 12 * n ^ 4 / m ^ 3 := by
+    ring_nf at hA hB hD hE hF hH hJ ⊢
     linarith only [hA,hB,hD,hE,hF,hH,hJ,
       colouringProbability_union_real_le A (B ∪ (D ∪ (E ∪ (F ∪ (H ∪ J))))),
       colouringProbability_union_real_le B (D ∪ (E ∪ (F ∪ (H ∪ J)))),
@@ -997,6 +1022,7 @@ theorem colouringProbability_badReconstructionColouring_le
     div_le_div_of_nonneg_left (sq_nonneg _) (Real.rpow_pos_of_pos (by linarith) _) hpow
   have hr1 : 0 ≤ n / m := by positivity
   have hr2 : 0 ≤ n ^ 2 / m ^ (3 / 2 : ℝ) := by positivity
+  ring_nf at hsum hratio hr1 hr2 ⊢
   linarith only [hsum,hratio,hr1,hr2]
 
 end GraphReconstruction
