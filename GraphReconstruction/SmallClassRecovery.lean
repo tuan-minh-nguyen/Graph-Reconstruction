@@ -49,7 +49,7 @@ entry is the weighted sum over the symmetric difference. -/
 theorem weightedIntersection_difference (w : V → ℝ) (s t : Finset V) :
     weightedIntersection w s s + weightedIntersection w t t -
       2 * weightedIntersection w s t =
-      ∑ v : V, if (v ∈ s) ≠ (v ∈ t) then w v else 0 := by
+      ∑ v : V, if (v ∈ s ∧ v ∉ t) ∨ (v ∉ s ∧ v ∈ t) then w v else 0 := by
   classical
   unfold weightedIntersection
   rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
@@ -66,14 +66,15 @@ theorem weightedIntersection_eq_iff {w : V → ℝ} (hw : ∀ v, 0 < w v)
   classical
   constructor
   · intro h
-    have hsum : (∑ v : V, if (v ∈ s) ≠ (v ∈ t) then w v else 0) = 0 := by
+    have hsum : (∑ v : V, if (v ∈ s ∧ v ∉ t) ∨ (v ∉ s ∧ v ∈ t) then w v else 0) = 0 := by
       rw [← weightedIntersection_difference, h, sub_self]
     have hz := (Finset.sum_eq_zero_iff_of_nonneg
       (fun v (_ : v ∈ (Finset.univ : Finset V)) => by
         split_ifs <;> first | exact (hw v).le | exact le_rfl)).mp hsum
     ext v
     by_contra hn
-    have hn' : (v ∈ s) ≠ (v ∈ t) := fun he => hn (Iff.of_eq he)
+    have hn' : (v ∈ s ∧ v ∉ t) ∨ (v ∉ s ∧ v ∈ t) := by
+      by_cases hs : v ∈ s <;> by_cases ht : v ∈ t <;> simp_all
     have hzero := hz v (Finset.mem_univ v)
     simp only [if_pos hn'] at hzero
     exact (ne_of_gt (hw v)) hzero
