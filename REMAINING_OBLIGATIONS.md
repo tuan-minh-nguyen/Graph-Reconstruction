@@ -15,7 +15,7 @@ is claimed.
 | Proposition 2.2, Steps 4–5 | ReconstructionAlgebra.lean; SmallClassRecovery.lean (candidate) | Connect the weighted pairings to stationary word probabilities and prove the full graph isomorphism statement. |
 | Section 3.1 | LowerBoundFamily.lean (candidate) | Check the explicit graph and connectedness proof; check the cardinality and degree formulas and the nonisomorphism proof using identical-neighbourhood classes; transport the graphs to Fin n. |
 | Section 3.2 | Switching.lean; Colouring.lean; LowerBoundFamily.lean (candidate) | Equality of the actual record laws after conditioning; check the relative variance theorem for the four-type selections in LowerBoundEstimates.lean (candidate), then specialize to the plus and minus sets of the explicit family. |
-| Section 3.3 | Rates.lean; Risk.lean | Connect the finite Cauchy--Schwarz and two-error lower bound in LowerBoundEstimates.lean (candidate) to the actual minimax risk; prove the many-graph limit-one argument. |
+| Section 3.3 | Rates.lean; Risk.lean | Check the actual minimax comparison and event-distance estimates in LowerBoundRisk.lean (candidate); prove the many-graph limit-one argument and specialize the biased measures to the explicit family. |
 
 The workflow separates the previously committed library from the candidate
 proof check. The pinned Lean and Mathlib revisions are unchanged. The intended
@@ -50,3 +50,5 @@ The latest additions cover both assertions of condition (ii), the three-nonsingl
 The candidate theorem `colouringProbability_badReconstructionColouring_le` assembles the complete quantitative bound of Lemma 2.1 with constant 12, after proving that the only small outside-neighbour cases are the low-degree edge and common-neighbour leaves. The failure event is explicitly defined as all seven failures from (i)–(iv). Its elaboration has not been checked.
 
 WordLaw.lean develops the direct bridge between the finite-path probabilities of the actual trajectory and the matrix expressions in Switching.lean. The candidate `fixedColourRecordLaw_eq_of_word_matrix_eq` concludes equality of the actual infinite conditional laws from equality of all initial word expressions. Relabelling and application to the two explicit graphs, and verification of all these declarations, remain necessary.
+
+LowerBoundRisk.lean develops the weighted law on the actual infinite colour records, its probability normalization, and the finite expectation identity for measurable events with independent auxiliary randomness. The candidate theorem `minimaxErrorFor_ge_of_equal_weightedRecordMeasures` proves the lower bound 1/(4B) for the actual minimax error when two distinct graph classes have equal weighted record laws and second moments bounded by B. The event-wise comparison is also written. The equal weighted-law premise still has to be discharged by the explicit switches.
