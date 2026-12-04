@@ -33,11 +33,11 @@ theorem weightedIntersection_eq_zero_iff {w : V → ℝ} (hw : ∀ v, 0 < w v)
   · intro h
     have hz := (Finset.sum_eq_zero_iff_of_nonneg
       (fun v (_ : v ∈ (Finset.univ : Finset V)) => by
-        split_ifs <;> exacts [(hw v).le, le_rfl])).mp h
+        split_ifs <;> first | exact (hw v).le | exact le_rfl)).mp h
     apply Finset.disjoint_left.mpr
     intro v hs ht
     have hzero := hz v (Finset.mem_univ v)
-    simp only [if_pos ⟨hs, ht⟩] at hzero
+    simp only [if_pos (show v ∈ s ∧ v ∈ t from ⟨hs, ht⟩)] at hzero
     exact (ne_of_gt (hw v)) hzero
   · intro h
     apply Finset.sum_eq_zero
@@ -70,10 +70,10 @@ theorem weightedIntersection_eq_iff {w : V → ℝ} (hw : ∀ v, 0 < w v)
       rw [← weightedIntersection_difference, h, sub_self]
     have hz := (Finset.sum_eq_zero_iff_of_nonneg
       (fun v (_ : v ∈ (Finset.univ : Finset V)) => by
-        split_ifs <;> exacts [(hw v).le, le_rfl])).mp hsum
+        split_ifs <;> first | exact (hw v).le | exact le_rfl)).mp hsum
     ext v
     by_contra hn
-    have hn' : (v ∈ s) ≠ (v ∈ t) := fun he => hn (he ▸ Iff.rfl)
+    have hn' : (v ∈ s) ≠ (v ∈ t) := fun he => hn (Iff.of_eq he)
     have hzero := hz v (Finset.mem_univ v)
     simp only [if_pos hn'] at hzero
     exact (ne_of_gt (hw v)) hzero
