@@ -56,7 +56,7 @@ this does not affect either limit or the manuscript's domain $n\ge3$.
 
 ## Verification
 
-[![Lean verification](https://github.com/tuan-minh-nguyen/Graph-Reconstruction/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/tuan-minh-nguyen/Graph-Reconstruction/actions/workflows/lean.yml)
+[![Lean and manuscript checks](https://github.com/tuan-minh-nguyen/Graph-Reconstruction/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/tuan-minh-nguyen/Graph-Reconstruction/actions/workflows/lean.yml)
 
 Lean 4.33.1; dependencies are pinned in
 [lean-toolchain](lean-toolchain) and [lake-manifest.json](lake-manifest.json).
@@ -81,8 +81,11 @@ there are no `sorry`, `admit`, custom axioms, or native-computation shortcuts.
 An independent clean build compiled all 34 modules in the main theorem DAG,
 the default library entrypoint, and the
 [manuscript axiom audit](GraphReconstruction/ManuscriptAudit.lean).
-A separate recovery audit checked another 21 central declarations.
-See the [formalisation map](REMAINING_OBLIGATIONS.md) for the principal modules.
+A separate recovery audit checked another 21 central declarations; see
+[statement correspondence](docs/STATEMENT-REVIEW.md).
+
+The audit checks Lean statements and proofs, not a line-by-line translation of
+the manuscript.
 
 ### Reproducing the checks
 

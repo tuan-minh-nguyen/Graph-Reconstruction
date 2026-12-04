@@ -51,7 +51,7 @@ weakened to obtain the final assembly. The deterministic reconstruction and
 ergodic theorem are proved rather than introduced as premises.
 
 The matching 34-module CI update is preserved in
-[lean-workflow-update.patch](results/lean-workflow-update.patch); applying it
+[lean-workflow-update.patch](../results/lean-workflow-update.patch); applying it
 updates the existing workflow to compile in DAG order and retain the proof logs.
 The existing default CI target still builds and audits `GraphReconstruction`,
 checks the manuscript axiom list, and rejects toolchain or dependency-pin changes.
