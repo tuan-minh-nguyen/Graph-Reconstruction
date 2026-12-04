@@ -5,7 +5,6 @@ Lean 4.33.1 formalisation of Theorem 1.1 of the manuscript
 by [Tuan-Minh Nguyen](https://sites.google.com/site/minhbsu/).
 This work answers an open question posed by Itai Benjamini, Gady Kozma,
 László Lovász, Dan Romik and Gábor Tardos (2006).
-The formalisation is complete.
 
 ## Model
 
