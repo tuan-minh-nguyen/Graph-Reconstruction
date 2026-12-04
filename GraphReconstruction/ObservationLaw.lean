@@ -96,7 +96,9 @@ theorem walkTrajectory_prefix (G : RootedGraph n) (t : ℕ) :
     (walkTrajectory G).map (frestrictLe t) =
       Kernel.partialTraj (X := fun _ : ℕ => Fin n) (walkHistoryStep G) 0 t
         (fun _ => G.root) := by
-  exact Kernel.traj_map_frestrictLe_apply (walkHistoryStep G) 0 t (fun _ => G.root)
+  unfold walkTrajectory
+  exact Kernel.traj_map_frestrictLe_apply (X := fun _ : ℕ => Fin n)
+    (κ := walkHistoryStep G) 0 t (fun _ => G.root)
 
 /-- The uniform law on colourings, independent of the walk. -/
 noncomputable def jointColourWalkLaw (G : RootedGraph n) (m : ℕ+) :
@@ -121,12 +123,14 @@ theorem measurable_colourRecordMap (m : ℕ+) :
 /-- The actual observation law for the model in Definition 1. -/
 noncomputable def colourRecordLaw (G : RootedGraph n) (m : ℕ+) :
     ProbabilityMeasure (ColourRecord m) :=
-  (jointColourWalkLaw G m).map (measurable_colourRecordMap (n := n) m).aemeasurable
+  ProbabilityMeasure.map (jointColourWalkLaw G m)
+    (measurable_colourRecordMap (n := n) m).aemeasurable
 
 theorem colourRecordLaw_apply (G : RootedGraph n) (m : ℕ+)
     {A : Set (ColourRecord m)} (hA : MeasurableSet A) :
     (colourRecordLaw G m : Measure (ColourRecord m)) A =
-      (jointColourWalkLaw G m : Measure _) (colourRecordMap m ⁻¹' A) := by
+      (jointColourWalkLaw G m : Measure ((Fin n → Fin (m : ℕ)) × (ℕ → Fin n)))
+        (colourRecordMap (n := n) m ⁻¹' A) := by
   exact ProbabilityMeasure.map_apply' _ (measurable_colourRecordMap (n := n) m).aemeasurable hA
 
 /-- The minimax error for the actual coloured-walk model, rather than an
@@ -213,12 +217,18 @@ theorem measure_eq_of_all_prefixes {C : Type*} [MeasurableSpace C]
     intro I
     let t := I.sup id
     have hI : I ⊆ Finset.Iic t := I.subset_Iic_sup_id
-    have hm : Measurable (Finset.restrict₂ hI : ((j : Finset.Iic t) → C) → ((j : I) → C)) :=
-      measurable_pi_lambda _ (fun _ => measurable_pi_apply _)
-    have heq : I.restrict = (Finset.restrict₂ hI : ((j : Finset.Iic t) → C) →
-        ((j : I) → C)) ∘ frestrictLe t := rfl
+    have hm : Measurable (Finset.restrict₂ (π := fun _ => C) hI :
+        ((j : Finset.Iic t) → C) → ((j : I) → C)) :=
+      measurable_pi_lambda _ (fun j => measurable_pi_apply
+        (⟨j.1, hI j.2⟩ : Finset.Iic t))
+    have heq : (I.restrict (π := fun _ : ℕ => C)) =
+        (Finset.restrict₂ (π := fun _ : ℕ => C) hI :
+          ((j : Finset.Iic t) → C) → ((j : I) → C)) ∘
+            frestrictLe (π := fun _ : ℕ => C) t :=
+      (Finset.restrict₂_comp_restrict (π := fun _ : ℕ => C) hI).symm
     change ν.map I.restrict = μ.map I.restrict
-    simp only [heq, ← Measure.map_map hm (measurable_frestrictLe t), h t]
+    simp only [heq, ← Measure.map_map hm
+      (measurable_frestrictLe (X := fun _ : ℕ => C) t), h t]
   letI (I : Finset ℕ) : IsFiniteMeasure (P I) := by
     dsimp [P]
     infer_instance
@@ -255,11 +265,14 @@ theorem walkTrajectory_prefix_succ (G : RootedGraph n) (t : ℕ)
     (x : (i : Finset.Iic (t + 1)) → Fin n) :
     (walkTrajectory G).map (frestrictLe (t + 1)) {x} =
       (walkTrajectory G).map (frestrictLe t)
-        {Finset.restrict₂ (Finset.Iic_subset_Iic.2 (Nat.le_succ t)) x} *
+        ({Finset.restrict₂ (π := fun _ : ℕ => Fin n)
+          (Finset.Iic_subset_Iic.2 (Nat.le_succ t)) x} :
+          Set ((i : Finset.Iic t) → Fin n)) *
       walkStepMeasure G (x ⟨t, by simp⟩) {x ⟨t + 1, by simp⟩} := by
   classical
   let r : (i : Finset.Iic t) → Fin n :=
-    Finset.restrict₂ (Finset.Iic_subset_Iic.2 (Nat.le_succ t)) x
+    Finset.restrict₂ (π := fun _ : ℕ => Fin n)
+      (Finset.Iic_subset_Iic.2 (Nat.le_succ t)) x
   let v : Fin n := x ⟨t + 1, by simp⟩
   let μ := (walkTrajectory G).map (frestrictLe t)
   let f : (ℕ → Fin n) → (((i : Finset.Iic t) → Fin n) × Fin n) :=
@@ -269,8 +282,9 @@ theorem walkTrajectory_prefix_succ (G : RootedGraph n) (t : ℕ)
   have hcomp : μ ⊗ₘ walkHistoryStep G t = (walkTrajectory G).map f := by
     dsimp [μ, walkTrajectory, f]
     rw [Kernel.traj_map_frestrictLe_apply]
-    exact Kernel.partialTraj_compProd_eq_map_traj (κ := walkHistoryStep G)
-      (a := 0) (b := t) (Nat.zero_le t) (x₀ := fun _ => G.root)
+    exact Kernel.partialTraj_compProd_eq_map_traj (X := fun _ : ℕ => Fin n)
+      (κ := walkHistoryStep G) (a := 0) (b := t) (Nat.zero_le t)
+      (x₀ := fun _ => G.root)
   have hpre : frestrictLe (t + 1) ⁻¹' ({x} : Set ((i : Finset.Iic (t + 1)) → Fin n)) =
       f ⁻¹' (({r} : Set ((i : Finset.Iic t) → Fin n)) ×ˢ ({v} : Set (Fin n))) := by
     ext y
@@ -287,7 +301,8 @@ theorem walkTrajectory_prefix_succ (G : RootedGraph n) (t : ℕ)
       have hi : i.val ≤ t + 1 := Finset.mem_Iic.mp i.property
       by_cases ht : i.val ≤ t
       · exact congrFun h₁ ⟨i.val, Finset.mem_Iic.mpr ht⟩
-      · have hidx : i = ⟨t + 1, by simp⟩ := Subtype.ext (by omega)
+      · have hidx : i = (⟨t + 1, by simp⟩ : Finset.Iic (t + 1)) :=
+          Subtype.ext (show i.val = t + 1 by omega)
         rw [hidx]
         exact h₂
   change (walkTrajectory G).map (frestrictLe (t + 1)) {x} =
@@ -323,7 +338,7 @@ theorem fixedColourRecordLaw_prefix_sum {C : Type*} [MeasurableSpace C]
   change A.indicator (fun _ => (1 : ℝ≥0∞)) x * μ {x} = _
   by_cases hx : colourPrefixMap ξ t x = a
   · have hx' : x ∈ A := hx
-    simp [Set.indicator_of_mem hx', hx]
+    simp [Set.indicator_of_mem hx', hx, μ]
   · have hx' : x ∉ A := hx
     simp [Set.indicator_of_notMem hx', hx]
 

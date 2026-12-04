@@ -27,7 +27,7 @@ def initialLast {V : Type*} {t : ℕ} (x : InitialPath V t) : V :=
   x ⟨t, by simp⟩
 
 def initialRestrict {V : Type*} {t : ℕ} (x : InitialPath V (t+1)) : InitialPath V t :=
-  Finset.restrict₂ (Finset.Iic_subset_Iic.2 (Nat.le_succ t)) x
+  Finset.restrict₂ (π := fun _ : ℕ => V) (Finset.Iic_subset_Iic.2 (Nat.le_succ t)) x
 
 def initialAppend {V : Type*} {t : ℕ} (x : InitialPath V t) (v : V) :
     InitialPath V (t+1) :=
@@ -50,9 +50,10 @@ def initialAppend {V : Type*} {t : ℕ} (x : InitialPath V t) (v : V) :
   funext i
   by_cases hi : i.val ≤ t
   · simp [initialAppend, initialRestrict, hi]
-  · have he : i = ⟨t+1, by simp⟩ := Subtype.ext (by
+  · have he : i = (⟨t+1, by simp⟩ : Finset.Iic (t+1)) := by
+      apply Subtype.ext
       have h := Finset.mem_Iic.mp i.property
-      omega)
+      exact show i.val = t + 1 by omega
     subst i
     simp [initialAppend, initialLast]
 
@@ -82,9 +83,10 @@ theorem initialColour_append_iff {V C : Type*} (ξ : V → C) {t : ℕ}
     by_cases hi : i.val ≤ t
     · have he := congrFun h ⟨i.val, Finset.mem_Iic.mpr hi⟩
       simpa [initialAppend, initialRestrict, hi] using he
-    · have he : i = ⟨t+1, by simp⟩ := Subtype.ext (by
+    · have he : i = (⟨t+1, by simp⟩ : Finset.Iic (t+1)) := by
+        apply Subtype.ext
         have hh := Finset.mem_Iic.mp i.property
-        omega)
+        exact show i.val = t + 1 by omega
       subst i
       simpa [initialAppend, initialLast] using hv
 
@@ -140,12 +142,17 @@ theorem initialWordEndMass_zero {C : Type*} [DecidableEq C]
         exact congrFun h ⟨0, by simp⟩
       · intro h
         funext i
-        have he : i = ⟨0, by simp⟩ := Subtype.ext (by
+        have he : i = (⟨0, by simp⟩ : Finset.Iic 0) := by
+          apply Subtype.ext
           have hi := Finset.mem_Iic.mp i.property
-          omega)
+          exact show i.val = 0 by omega
         subst i
         exact h
     simp [hc, initialLast, x₀, and_comm]
+    split_ifs with h
+    · rcases h with ⟨rfl, hcol⟩
+      simp [hcol]
+    · simp [h]
   · intro x _ hx
     simp [hx]
   · simp
@@ -179,7 +186,7 @@ theorem initialWordEndMass_succ {C : Type*} [DecidableEq C]
     have hc := initialColour_append_iff ξ q.1 q.2 a
     change colourPrefixMap ξ (t+1) (initialAppend q.1 q.2) = a ↔
       A q.1 ∧ ξ q.2 = initialLast a at hc
-    rw [hc]
+    simp only [hc, P]
   have he' : (∑ q : InitialPath (Fin n) t × Fin n,
         if (A q.1 ∧ ξ q.2 = initialLast a) ∧ q.2 = v then
           initialPathMass G t q.1 * P (initialLast q.1) q.2 else 0) =
@@ -240,7 +247,7 @@ theorem initialWordEndMass_eq_matrix {C : Type*} [DecidableEq C]
     initialWordEndMass G ξ t a v =
       colourWordMatrix ξ (actualTransitionMatrix G) (initialWordFirst a)
         (initialWordTail t a) G.root v := by
-  induction t generalizing a v with
+  induction t generalizing v with
   | zero =>
     rw [initialWordEndMass_zero]
     have hfirst : initialWordFirst a = initialLast a := rfl
@@ -250,9 +257,10 @@ theorem initialWordEndMass_eq_matrix {C : Type*} [DecidableEq C]
       simp [colourWordMatrix, initialWordTail, colourIndicator, Matrix.diagonal_apply]
     · simp [colourWordMatrix, initialWordTail, colourIndicator, Matrix.diagonal_apply,h]
   | succ t ih =>
-    rw [initialWordEndMass_succ, initialWordMatrix_succ, Matrix.mul_diagonal, Matrix.mul_apply]
+    rw [initialWordEndMass_succ, initialWordMatrix_succ]
+    unfold colourIndicator
+    rw [Matrix.mul_diagonal, Matrix.mul_apply]
     simp_rw [ih]
-    rfl
 
 /-- Summation over the final vertex removes the last-vertex condition. -/
 theorem initialWordEndMass_sum {C : Type*} [DecidableEq C] [MeasurableSpace C]
