@@ -243,4 +243,20 @@ theorem colourRecordLaw_prod_event_abs_le_of_equal_weighted {N : Type*}
     _ ≤ |p-s| + |s-q| := abs_add_le _ _
     _ ≤ _ := by rw [abs_sub_comm p s]; exact add_le_add h₁ h₂
 
+
+/-- The corresponding finite-expectation formula without auxiliary randomness. -/
+theorem weightedColourRecordMeasure_real (G : RootedGraph n)
+    (w : VertexColouring n m → ℝ) (hw : ∀ ξ, 0 ≤ w ξ)
+    {A : Set (ColourRecord m)} (hA : MeasurableSet A) :
+    (weightedColourRecordMeasure G w).real A =
+      finiteMean (fun ξ => w ξ * (fixedColourRecordLaw G ξ).real A) := by
+  rw [measureReal_def, weightedColourRecordMeasure_apply G w hA, ENNReal.toReal_sum]
+  · unfold finiteMean
+    simp_rw [ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_natCast,
+      ENNReal.toReal_ofReal (hw _), measureReal_def]
+    simp only [mul_assoc, ← Finset.mul_sum, div_eq_mul_inv]
+    ring
+  · intro ξ _
+    exact ENNReal.mul_ne_top (weightCoefficient_ne_top w ξ) (measure_ne_top _ _)
+
 end GraphReconstruction

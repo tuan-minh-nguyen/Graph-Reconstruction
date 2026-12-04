@@ -586,4 +586,26 @@ theorem fourSelection_countDensity_variance_le
 
 end RelativeVariance
 
+
+/-- Nonnegativity of the monochromatic-count density. -/
+theorem countDensity_nonneg {Ω I : Type*} [Fintype I]
+    (E : I → Set Ω) {p : ℝ} (hp : 0 ≤ p) (x : Ω) :
+    0 ≤ countDensity E p x := by
+  classical
+  unfold countDensity finiteEventCount
+  apply div_nonneg _ (mul_nonneg (by positivity) hp)
+  apply Finset.sum_nonneg
+  intro i _
+  unfold finiteEventIndicator
+  split <;> norm_num
+
+/-- A uniform finite expectation is invariant under a permutation of its
+sample space. -/
+theorem finiteMean_comp_perm {Ω : Type*} [Fintype Ω]
+    (e : Equiv.Perm Ω) (f : Ω → ℝ) :
+    finiteMean (fun x => f (e x)) = finiteMean f := by
+  unfold finiteMean
+  congr 1
+  exact Fintype.sum_equiv e _ _ (fun _ => rfl)
+
 end GraphReconstruction

@@ -120,7 +120,7 @@ private noncomputable def finPointSplit {q : ℕ} (p : Fin (q+1)) :
     | inr a =>
       cases b with
       | inl b => exact (Fin.succAbove_ne p a h).elim
-      | inr b => exact congrArg Sum.inr (Fin.succAbove_right_injective h)
+      | inr b => exact congrArg Sum.inr ((Fin.succAbove_right_injective (p := p)) h)
   · intro a
     by_cases h : a = p
     · exact ⟨Sum.inl (),h.symm⟩
@@ -360,5 +360,240 @@ theorem familyRootedGraph_isoClass_ne (k : Fin 4 → ℕ) (t s n : ℕ)
   exact lowerBoundGraph_nonisomorphic_of_lt k t s hts hk hs ⟨et.trans (e.trans es.symm)⟩
 
 end Family
+
+
+section BiasedLaws
+
+variable {n : ℕ} [Nontrivial (Fin n)] {m : ℕ+}
+
+/-- The plus vertices in the actual labelled graph. -/
+noncomputable def familyPlusEmbedding (k : Fin 4 → ℕ) (t n : ℕ)
+    (hk : ∀ i, t ≤ k i) (hn : 6 + ∑ i, k i = n) :
+    (Σ i : Fin 4, Fin (k i-t)) ↪ Fin n where
+  toFun x := familyVertexEquiv k t n hk hn (Sum.inr (Sum.inl x))
+  inj' := by
+    intro x y h
+    exact Sum.inl.inj (Sum.inr.inj ((familyVertexEquiv k t n hk hn).injective h))
+
+/-- The minus vertices in the actual labelled graph. -/
+noncomputable def familyMinusEmbedding (k : Fin 4 → ℕ) (t n : ℕ)
+    (hk : ∀ i, t ≤ k i) (hn : 6 + ∑ i, k i = n) :
+    (Σ _ : Fin 4, Fin t) ↪ Fin n where
+  toFun x := familyVertexEquiv k t n hk hn (Sum.inr (Sum.inr (x.1,x.2)))
+  inj' := by
+    rintro ⟨i,a⟩ ⟨j,b⟩ h
+    have he : (i,a) = (j,b) :=
+      Sum.inr.inj (Sum.inr.inj ((familyVertexEquiv k t n hk hn).injective h))
+    cases he
+    rfl
+
+/-- The two colour densities in Section 3.2. -/
+noncomputable def familyPlusDensity (k : Fin 4 → ℕ) (t n : ℕ)
+    (hk : ∀ i, t ≤ k i) (hn : 6 + ∑ i, k i = n) (m : ℕ+) :
+    VertexColouring n m → ℝ :=
+  countDensity (selectionEvent (familyPlusEmbedding k t n hk hn))
+    (1 / ((m : ℕ) : ℝ)^3)
+
+noncomputable def familyMinusDensity (k : Fin 4 → ℕ) (t n : ℕ)
+    (hk : ∀ i, t ≤ k i) (hn : 6 + ∑ i, k i = n) (m : ℕ+) :
+    VertexColouring n m → ℝ :=
+  countDensity (selectionEvent (familyMinusEmbedding k t n hk hn))
+    (1 / ((m : ℕ) : ℝ)^3)
+
+private theorem selectionEvent_iff_constant {V C : Type*} [DecidableEq V]
+    {k : Fin 4 → ℕ} (e : (Σ i : Fin 4, Fin (k i)) ↪ V)
+    (s : FourSelection k) (ξ : V → C) :
+    ξ ∈ selectionEvent e s ↔ ∀ i : Fin 4, ξ (e ⟨i,s i⟩) = ξ (e ⟨0,s 0⟩) := by
+  classical
+  change monochromatic ξ (fourSelectionSet e s) ↔ _
+  constructor
+  · intro h i
+    apply h <;> apply Finset.mem_image.mpr
+    · exact ⟨i,Finset.mem_univ _,rfl⟩
+    · exact ⟨0,Finset.mem_univ _,rfl⟩
+  · intro h u v hu hv
+    obtain ⟨i,_,rfl⟩ := Finset.mem_image.mp hu
+    obtain ⟨j,_,rfl⟩ := Finset.mem_image.mp hv
+    exact (h i).trans (h j).symm
+
+private def colourRelabelling {V C : Type*} (e f : V ≃ Fin n) :
+    Equiv.Perm (Fin n → C) where
+  toFun ξ := ξ ∘ e ∘ f.symm
+  invFun η := η ∘ f ∘ e.symm
+  left_inv ξ := by funext x; simp [Function.comp_def]
+  right_inv η := by funext x; simp [Function.comp_def]
+
+/-- The matrix comparison is applicable to every prescribed pair of
+selections in the two graphs. -/
+theorem familyFixedColourRecordLaw_switch (k : Fin 4 → ℕ) (t : ℕ)
+    (h : ∀ i, t+1 ≤ k i) (hp : ∀ i, 0 < k i-t)
+    (hp' : ∀ i, 0 < k i-(t+1)) (hn : 6 + ∑ i, k i = n)
+    (s : FourSelection (fun i => k i-t))
+    (s' : FourSelection (fun _ => t+1))
+    (ξ η : VertexColouring n m)
+    (hc : ξ ∘ ((plusSplitEquiv k t h s).trans
+      (familyVertexEquiv k t n (fun i => by have := h i; omega) hn)) =
+      η ∘ ((minusSplitEquiv k t s').trans (familyVertexEquiv k (t+1) n h hn)))
+    (hm : ξ ∈ selectionEvent (familyPlusEmbedding k t n (fun i => by have := h i; omega) hn) s) :
+    fixedColourRecordLaw (familyRootedGraph k t n (fun i => by have := h i; omega) hp hn) ξ =
+      fixedColourRecordLaw (familyRootedGraph k (t+1) n h hp' hn) η := by
+  classical
+  let ht : ∀ i, t ≤ k i := fun i => by have := h i; omega
+  let G := familyRootedGraph k t n ht hp hn
+  let H := familyRootedGraph k (t+1) n h hp' hn
+  let e := (plusSplitEquiv k t h s).trans (familyVertexEquiv k t n ht hn)
+  let f := (minusSplitEquiv k t s').trans (familyVertexEquiv k (t+1) n h hn)
+  let P := (Σ i : Fin 4, Fin (k i-(t+1))) ⊕ (Fin 4 × Fin t)
+  let M := plusIncidence P
+  let A₀ : Matrix (FamilyRest k t) (FamilyRest k t) ℝ := Matrix.of fun u v =>
+    graphAdjacencyArray ((lowerBoundGraph k t).comap (plusSplitEquiv k t h s))
+      (Sum.inr u) (Sum.inr v)
+  have hGadj : graphAdjacencyArray (G.graph.val.comap e) =
+      graphAdjacencyArray ((lowerBoundGraph k t).comap (plusSplitEquiv k t h s)) := by
+    ext u v
+    change (if G.graph.val.Adj (e u) (e v) then (1:ℝ) else 0) =
+      (if (lowerBoundGraph k t).Adj (plusSplitEquiv k t h s u)
+        (plusSplitEquiv k t h s v) then 1 else 0)
+    rw [familyRootedGraph_adj]
+  have hHadj : graphAdjacencyArray (H.graph.val.comap f) =
+      graphAdjacencyArray ((lowerBoundGraph k (t+1)).comap (minusSplitEquiv k t s')) := by
+    ext u v
+    change (if H.graph.val.Adj (f u) (f v) then (1:ℝ) else 0) =
+      (if (lowerBoundGraph k (t+1)).Adj (minusSplitEquiv k t s' u)
+        (minusSplitEquiv k t s' v) then 1 else 0)
+    rw [familyRootedGraph_adj]
+  have hG' : graphAdjacencyArray (G.graph.val.comap e) =
+      Matrix.fromBlocks 0 M Mᵀ A₀ := hGadj.trans (familyPlusAdjacency_blocks k t h s)
+  have hH' : graphAdjacencyArray (H.graph.val.comap f) =
+      Matrix.fromBlocks 0 (switchedIncidence M) (switchedIncidence M)ᵀ A₀ :=
+    hHadj.trans (familyMinusAdjacency_blocks k t h s s')
+  have hmono : ∀ i : Fin 4, ξ (e (Sum.inl i)) = ξ (e (Sum.inl 0)) := by
+    intro i
+    have hm' := (selectionEvent_iff_constant _ s ξ).mp hm i
+    simpa [e, familyPlusEmbedding] using hm'
+  have hroot : e (Sum.inr (Sum.inl 0)) = G.root := rfl
+  have hroot' : f (Sum.inr (Sum.inl 0)) = H.root := rfl
+  exact fixedColourRecordLaw_eq_of_relabelledSwitch G H e f ξ η hc _
+    hmono M A₀ (plusIncidence_col_sum P) 3 (plusIncidence_row_sum P)
+    (Sum.inl 0) hroot hroot' hG' hH'
+
+/-- The uniform-colouring expectations with the two prescribed
+monochromatic selections coincide, before the averaging over selections.
+The test is the probability of any measurable set of records. -/
+theorem familySelectionExpectation_eq (k : Fin 4 → ℕ) (t : ℕ)
+    (h : ∀ i, t+1 ≤ k i) (hp : ∀ i, 0 < k i-t)
+    (hp' : ∀ i, 0 < k i-(t+1)) (hn : 6 + ∑ i, k i = n)
+    (s : FourSelection (fun i => k i-t))
+    (s' : FourSelection (fun _ => t+1))
+    (A : Set (ColourRecord m)) :
+    finiteMean (fun ξ : VertexColouring n m =>
+      finiteEventIndicator (selectionEvent (familyPlusEmbedding k t n
+        (fun i => by have := h i; omega) hn) s) ξ *
+        (fixedColourRecordLaw
+          (familyRootedGraph k t n (fun i => by have := h i; omega) hp hn) ξ).real A) =
+    finiteMean (fun η : VertexColouring n m =>
+      finiteEventIndicator (selectionEvent (familyMinusEmbedding k (t+1) n h hn) s') η *
+        (fixedColourRecordLaw (familyRootedGraph k (t+1) n h hp' hn) η).real A) := by
+  classical
+  let ht : ∀ i, t ≤ k i := fun i => by have := h i; omega
+  let G := familyRootedGraph k t n ht hp hn
+  let H := familyRootedGraph k (t+1) n h hp' hn
+  let e := (plusSplitEquiv k t h s).trans (familyVertexEquiv k t n ht hn)
+  let f := (minusSplitEquiv k t s').trans (familyVertexEquiv k (t+1) n h hn)
+  let p : Equiv.Perm (VertexColouring n m) := colourRelabelling e f
+  let E := selectionEvent (C := Fin (m:ℕ)) (familyPlusEmbedding k t n ht hn) s
+  let F := selectionEvent (C := Fin (m:ℕ)) (familyMinusEmbedding k (t+1) n h hn) s'
+  have hcol (ξ : VertexColouring n m) : ξ ∘ e = (p ξ) ∘ f := by
+    funext x
+    simp [p,colourRelabelling,Function.comp_def]
+  have hevent (ξ : VertexColouring n m) : ξ ∈ E ↔ p ξ ∈ F := by
+    rw [selectionEvent_iff_constant, selectionEvent_iff_constant]
+    have h₁ (i : Fin 4) : ξ ((familyPlusEmbedding k t n ht hn) ⟨i,s i⟩) =
+        p ξ ((familyMinusEmbedding k (t+1) n h hn) ⟨i,s' i⟩) := by
+      have hh := congrFun (hcol ξ) (Sum.inl i)
+      simpa [e,f,familyPlusEmbedding,familyMinusEmbedding] using hh
+    simp_rw [h₁]
+  have hterm (ξ : VertexColouring n m) :
+      finiteEventIndicator E ξ * (fixedColourRecordLaw G ξ).real A =
+        finiteEventIndicator F (p ξ) * (fixedColourRecordLaw H (p ξ)).real A := by
+    by_cases hh : ξ ∈ E
+    · have hh' := (hevent ξ).mp hh
+      have hμ := familyFixedColourRecordLaw_switch (m := m) k t h hp hp' hn s s'
+        ξ (p ξ) (hcol ξ) hh
+      simp [finiteEventIndicator,hh,hh',hμ,G,H]
+    · have hh' : p ξ ∉ F := fun h' => hh ((hevent ξ).mpr h')
+      simp [finiteEventIndicator,hh,hh']
+  change finiteMean (fun ξ => finiteEventIndicator E ξ * (fixedColourRecordLaw G ξ).real A) =
+    finiteMean (fun η => finiteEventIndicator F η * (fixedColourRecordLaw H η).real A)
+  simp_rw [hterm]
+  exact finiteMean_comp_perm p _
+
+private theorem familyDensity_mean {k : Fin 4 → ℕ} (e : (Σ i : Fin 4, Fin (k i)) ↪ Fin n)
+    (hk : ∀ i, 0 < k i) :
+    finiteMean (countDensity (selectionEvent (C := Fin (m:ℕ)) e)
+      (1 / ((m:ℕ):ℝ)^3)) = 1 := by
+  letI : Nonempty (Fin (m:ℕ)) := ⟨⟨0,m.pos⟩⟩
+  letI : Nonempty (FourSelection k) := ⟨fun i => ⟨0,hk i⟩⟩
+  apply finiteMean_countDensity _ (by positivity)
+  intro s
+  simpa using (selectionEvent_mean (C := Fin (m:ℕ)) e s)
+
+/-- Equation (biased-equality) in the manuscript: the actual weighted
+colour-record measures of consecutive graphs agree. The proof uses the
+uniform choice of plus and minus selections and the explicit switching
+comparison above. -/
+theorem familyBiasedRecordMeasure_eq (k : Fin 4 → ℕ) (t : ℕ)
+    (h : ∀ i, t+1 ≤ k i) (hp : ∀ i, 0 < k i-t)
+    (hp' : ∀ i, 0 < k i-(t+1)) (hn : 6 + ∑ i, k i = n) :
+    weightedColourRecordMeasure
+      (familyRootedGraph k t n (fun i => by have := h i; omega) hp hn)
+      (familyPlusDensity k t n (fun i => by have := h i; omega) hn m) =
+    weightedColourRecordMeasure
+      (familyRootedGraph k (t+1) n h hp' hn)
+      (familyMinusDensity k (t+1) n h hn m) := by
+  classical
+  let ht : ∀ i, t ≤ k i := fun i => by have := h i; omega
+  let G := familyRootedGraph k t n ht hp hn
+  let H := familyRootedGraph k (t+1) n h hp' hn
+  let E := selectionEvent (C := Fin (m:ℕ)) (familyPlusEmbedding k t n ht hn)
+  let F := selectionEvent (C := Fin (m:ℕ)) (familyMinusEmbedding k (t+1) n h hn)
+  let p : ℝ := 1 / ((m:ℕ):ℝ)^3
+  letI : Nonempty (FourSelection (fun i => k i-t)) := ⟨fun i => ⟨0,hp i⟩⟩
+  letI : Nonempty (FourSelection (fun _ : Fin 4 => t+1)) := ⟨fun _ => ⟨0,by omega⟩⟩
+  have hw : ∀ ξ, 0 ≤ countDensity E p ξ := countDensity_nonneg E (by positivity)
+  have hz : ∀ ξ, 0 ≤ countDensity F p ξ := countDensity_nonneg F (by positivity)
+  have hwmean : finiteMean (countDensity E p) = 1 :=
+    familyDensity_mean (familyPlusEmbedding k t n ht hn) hp
+  have hzmean : finiteMean (countDensity F p) = 1 :=
+    familyDensity_mean (familyMinusEmbedding k (t+1) n h hn) (fun _ => by omega)
+  letI : IsProbabilityMeasure (weightedColourRecordMeasure G (countDensity E p)) :=
+    weightedColourRecordMeasure_isProbability G _ hw hwmean
+  letI : IsProbabilityMeasure (weightedColourRecordMeasure H (countDensity F p)) :=
+    weightedColourRecordMeasure_isProbability H _ hz hzmean
+  change weightedColourRecordMeasure G (countDensity E p) =
+    weightedColourRecordMeasure H (countDensity F p)
+  ext A hA
+  apply (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).mp
+  change (weightedColourRecordMeasure G (countDensity E p)).real A =
+    (weightedColourRecordMeasure H (countDensity F p)).real A
+  rw [weightedColourRecordMeasure_real G _ hw hA,
+    weightedColourRecordMeasure_real H _ hz hA,
+    finiteMean_countDensity_mul, finiteMean_countDensity_mul]
+  let a : FourSelection (fun i => k i-t) → ℝ := fun s =>
+    finiteMean (fun ξ => finiteEventIndicator (E s) ξ * (fixedColourRecordLaw G ξ).real A) / p
+  let b : FourSelection (fun _ : Fin 4 => t+1) → ℝ := fun s =>
+    finiteMean (fun ξ => finiteEventIndicator (F s) ξ * (fixedColourRecordLaw H ξ).real A) / p
+  change finiteMean a = finiteMean b
+  have heq (s : FourSelection (fun i => k i-t)) (s' : FourSelection (fun _ : Fin 4 => t+1)) :
+      a s = b s' := by
+    dsimp [a,b]
+    rw [familySelectionExpectation_eq (m := m) k t h hp hp' hn s s' A]
+  let s₀ : FourSelection (fun i => k i-t) := fun i => ⟨0,hp i⟩
+  let s₁ : FourSelection (fun _ : Fin 4 => t+1) := fun _ => ⟨0,by omega⟩
+  have ha : a = fun _ => b s₁ := funext (fun s => heq s s₁)
+  have hb : b = fun _ => b s₁ := funext (fun s => (heq s₀ s).symm.trans (heq s₀ s₁))
+  rw [ha,hb,finiteMean_const,finiteMean_const]
+
+end BiasedLaws
 
 end GraphReconstruction
