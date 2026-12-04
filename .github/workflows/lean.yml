@@ -50,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           failed=0
-          for file in GraphReconstruction/ColouringWitnesses.lean GraphReconstruction/SmallClassRecovery.lean GraphReconstruction/LowerBoundFamily.lean GraphReconstruction/ObservationLaw.lean; do
+          for file in GraphReconstruction/ColouringWitnesses.lean GraphReconstruction/SmallClassRecovery.lean GraphReconstruction/LowerBoundFamily.lean GraphReconstruction/ObservationLaw.lean GraphReconstruction/LowerBoundEstimates.lean; do
             if ! lake env lean "$file" 2>&1 | tee "$(basename "$file").log"; then failed=1; fi
             if grep -E "declaration uses 'sorry'|sorryAx" "$(basename "$file").log"; then failed=1; fi
           done

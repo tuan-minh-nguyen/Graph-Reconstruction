@@ -14,8 +14,8 @@ is claimed.
 | Proposition 2.2, Steps 1–3 | ReconstructionAlgebra.lean; SmallClassRecovery.lean (candidate) | Check the rank-one gcd test, simultaneous recovery theorem for three-vertex subsets, and uniqueness of group weights; connect these to actual graph word probabilities and complete the two-vertex and multiplicity cases. |
 | Proposition 2.2, Steps 4–5 | ReconstructionAlgebra.lean; SmallClassRecovery.lean (candidate) | Connect the weighted pairings to stationary word probabilities and prove the full graph isomorphism statement. |
 | Section 3.1 | LowerBoundFamily.lean (candidate) | Check the explicit graph and connectedness proof; check the cardinality and degree formulas and the nonisomorphism proof using identical-neighbourhood classes; transport the graphs to Fin n. |
-| Section 3.2 | Switching.lean; Colouring.lean; LowerBoundFamily.lean (candidate) | Equality of the actual record laws after conditioning; size-biased identity; full second-moment estimate. |
-| Section 3.3 | Rates.lean; Risk.lean | Transfer the estimates to the actual minimax risk, including the limit-one lower bound. |
+| Section 3.2 | Switching.lean; Colouring.lean; LowerBoundFamily.lean (candidate) | Equality of the actual record laws after conditioning; connect finite density identities and overlap counting in LowerBoundEstimates.lean (candidate) to the normalized variance estimate. |
+| Section 3.3 | Rates.lean; Risk.lean | Connect the finite Cauchy--Schwarz and two-error lower bound in LowerBoundEstimates.lean (candidate) to the actual minimax risk; prove the many-graph limit-one argument. |
 
 The workflow separates the previously committed library from the candidate
 proof check. The pinned Lean and Mathlib revisions are unchanged. The intended
@@ -38,3 +38,5 @@ New direct algebraic proofs in SmallClassRecovery.lean cover the manuscript's ra
 The explicit lower-bound family now has candidate proofs of the cardinalities of plus and minus identical-neighbourhood classes, their isomorphism invariance, and pairwise nonisomorphism under the manuscript's parameter inequalities. This still needs to be checked and transported to the actual rooted graph type in the risk definition.
 
 ColouringWitnesses.lean now contains candidate proofs for both assertions of condition (iv), with a harmless constant eight in the second assertion rather than seven. The estimates for conditions (ii) and (iii) still require formalisation.
+
+LowerBoundEstimates.lean develops the exact finite first and second moment identities for the count of monochromatic selections, the size-biased expectation formula, the Cauchy–Schwarz event bounds, the four-type overlap count for a prescribed subset, and the numerical two-graph error bound. The graph-specific covariance summation and switching identification of the two biased measures are still open in Lean. All new results remain uncompiled candidates.
