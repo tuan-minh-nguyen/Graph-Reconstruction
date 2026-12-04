@@ -18,7 +18,7 @@ the starting point for identifying the finite word probabilities in Section 3.2.
 @[expose] public section
 
 open Finset Function MeasureTheory Preorder ProbabilityTheory
-open scoped ENNReal
+open scoped ENNReal ProbabilityTheory
 
 namespace GraphReconstruction
 
@@ -178,16 +178,16 @@ theorem fixedColourRecordLaw_prefix {C : Type*} [MeasurableSpace C]
       (Kernel.partialTraj (X := fun _ : ℕ => Fin n) (walkHistoryStep G) 0 t
         (fun _ => G.root)).map (colourPrefixMap ξ t) := by
   unfold fixedColourRecordLaw
-  rw [← Measure.map_map (measurable_frestrictLe t) (measurable_fixedColourMap ξ)]
+  rw [Measure.map_map (measurable_frestrictLe t) (measurable_fixedColourMap ξ)]
   have hcomp : (frestrictLe t) ∘ fixedColourMap ξ =
       colourPrefixMap ξ t ∘ (frestrictLe t) := rfl
-  rw [hcomp, Measure.map_map (measurable_colourPrefixMap ξ t)
+  rw [hcomp, ← Measure.map_map (measurable_colourPrefixMap ξ t)
     (measurable_frestrictLe t), walkTrajectory_prefix]
 
 /-- Independence of the colouring and the walk gives the mixture identity
 for the distribution of the observed infinite record. -/
 theorem colourRecordLaw_mixture (G : RootedGraph n) (m : ℕ+)
-    {A : Set (ColourRecord m)} (hA : MeasurableSet A) :
+    [Nonempty (Fin (m : ℕ))] {A : Set (ColourRecord m)} (hA : MeasurableSet A) :
     (colourRecordLaw G m : Measure (ColourRecord m)) A =
       ∫⁻ ξ, fixedColourRecordLaw G ξ A
         ∂((PMF.uniformOfFintype (Fin n → Fin (m : ℕ))).toMeasure) := by
@@ -218,8 +218,7 @@ theorem measure_eq_of_all_prefixes {C : Type*} [MeasurableSpace C]
     have heq : I.restrict = (Finset.restrict₂ hI : ((j : Finset.Iic t) → C) →
         ((j : I) → C)) ∘ frestrictLe t := rfl
     change ν.map I.restrict = μ.map I.restrict
-    rw [heq, Measure.map_map hm (measurable_frestrictLe t),
-      Measure.map_map hm (measurable_frestrictLe t), h t]
+    simp only [heq, ← Measure.map_map hm (measurable_frestrictLe t), h t]
   letI (I : Finset ℕ) : IsFiniteMeasure (P I) := by
     dsimp [P]
     infer_instance
@@ -239,5 +238,93 @@ theorem measure_eq_of_prefix_singletons {C : Type*} [Fintype C]
   rw [Measure.map_apply (measurable_frestrictLe t) (measurableSet_singleton x),
     Measure.map_apply (measurable_frestrictLe t) (measurableSet_singleton x)]
   exact h t x
+
+
+/-- The probability of a specified initial path of length zero. -/
+theorem walkTrajectory_prefix_zero (G : RootedGraph n)
+    (x : (i : Finset.Iic 0) → Fin n) :
+    (walkTrajectory G).map (frestrictLe 0) {x} =
+      if x = (fun _ => G.root) then 1 else 0 := by
+  classical
+  rw [walkTrajectory_prefix, Kernel.partialTraj_self, Kernel.id_apply]
+  simp [Measure.dirac_apply, Set.indicator, eq_comm]
+
+/-- The probability of an initial path of length t+1 is the probability of
+its restriction to 0,...,t multiplied by the one-step transition probability. -/
+theorem walkTrajectory_prefix_succ (G : RootedGraph n) (t : ℕ)
+    (x : (i : Finset.Iic (t + 1)) → Fin n) :
+    (walkTrajectory G).map (frestrictLe (t + 1)) {x} =
+      (walkTrajectory G).map (frestrictLe t)
+        {Finset.restrict₂ (Finset.Iic_subset_Iic.2 (Nat.le_succ t)) x} *
+      walkStepMeasure G (x ⟨t, by simp⟩) {x ⟨t + 1, by simp⟩} := by
+  classical
+  let r : (i : Finset.Iic t) → Fin n :=
+    Finset.restrict₂ (Finset.Iic_subset_Iic.2 (Nat.le_succ t)) x
+  let v : Fin n := x ⟨t + 1, by simp⟩
+  let μ := (walkTrajectory G).map (frestrictLe t)
+  let f : (ℕ → Fin n) → (((i : Finset.Iic t) → Fin n) × Fin n) :=
+    fun y => (frestrictLe t y, y (t + 1))
+  have hf : Measurable f :=
+    (measurable_frestrictLe t).prodMk (measurable_pi_apply (t + 1))
+  have hcomp : μ ⊗ₘ walkHistoryStep G t = (walkTrajectory G).map f := by
+    dsimp [μ, walkTrajectory, f]
+    rw [Kernel.traj_map_frestrictLe_apply]
+    exact Kernel.partialTraj_compProd_eq_map_traj (κ := walkHistoryStep G)
+      (a := 0) (b := t) (Nat.zero_le t) (x₀ := fun _ => G.root)
+  have hpre : frestrictLe (t + 1) ⁻¹' ({x} : Set ((i : Finset.Iic (t + 1)) → Fin n)) =
+      f ⁻¹' (({r} : Set ((i : Finset.Iic t) → Fin n)) ×ˢ ({v} : Set (Fin n))) := by
+    ext y
+    change frestrictLe (t + 1) y = x ↔ frestrictLe t y = r ∧ y (t + 1) = v
+    constructor
+    · intro he
+      constructor
+      · funext i
+        exact congrFun he ⟨i.val, Finset.mem_Iic.mpr
+          ((Finset.mem_Iic.mp i.property).trans (Nat.le_succ t))⟩
+      · exact congrFun he ⟨t + 1, by simp⟩
+    · rintro ⟨h₁, h₂⟩
+      funext i
+      have hi : i.val ≤ t + 1 := Finset.mem_Iic.mp i.property
+      by_cases ht : i.val ≤ t
+      · exact congrFun h₁ ⟨i.val, Finset.mem_Iic.mpr ht⟩
+      · have hidx : i = ⟨t + 1, by simp⟩ := Subtype.ext (by omega)
+        rw [hidx]
+        exact h₂
+  change (walkTrajectory G).map (frestrictLe (t + 1)) {x} =
+    μ {r} * walkStepMeasure G (x ⟨t, by simp⟩) {v}
+  rw [Measure.map_apply (measurable_frestrictLe (t + 1)) (measurableSet_singleton x),
+    hpre, ← Measure.map_apply hf ((measurableSet_singleton r).prod (measurableSet_singleton v)),
+    ← hcomp, Measure.compProd_apply_prod (measurableSet_singleton r) (measurableSet_singleton v),
+    lintegral_singleton, walkHistoryStep_apply]
+  change walkStepMeasure G (x ⟨t, by simp⟩) {v} * μ {r} =
+    μ {r} * walkStepMeasure G (x ⟨t, by simp⟩) {v}
+  exact mul_comm _ _
+
+/-- The probability of a finite colour word for a fixed colouring is obtained
+by summing the probabilities of all compatible finite paths. -/
+theorem fixedColourRecordLaw_prefix_sum {C : Type*} [MeasurableSpace C]
+    [MeasurableSingletonClass C] [DecidableEq C] (G : RootedGraph n) (ξ : Fin n → C)
+    (t : ℕ) (a : (i : Finset.Iic t) → C) :
+    (fixedColourRecordLaw G ξ).map (frestrictLe t) {a} =
+      ∑ x : (i : Finset.Iic t) → Fin n,
+        if colourPrefixMap ξ t x = a then
+          (walkTrajectory G).map (frestrictLe t) {x}
+        else 0 := by
+  classical
+  rw [fixedColourRecordLaw_prefix, ← walkTrajectory_prefix,
+    Measure.map_apply (measurable_colourPrefixMap ξ t) (measurableSet_singleton a)]
+  let μ := (walkTrajectory G).map (frestrictLe t)
+  let A := colourPrefixMap ξ t ⁻¹' ({a} : Set ((i : Finset.Iic t) → C))
+  have hA : MeasurableSet A := (measurable_colourPrefixMap ξ t) (measurableSet_singleton a)
+  change μ A = _
+  rw [← lintegral_indicator_one hA, lintegral_fintype]
+  apply Finset.sum_congr rfl
+  intro x _
+  change A.indicator (fun _ => (1 : ℝ≥0∞)) x * μ {x} = _
+  by_cases hx : colourPrefixMap ξ t x = a
+  · have hx' : x ∈ A := hx
+    simp [Set.indicator_of_mem hx', hx]
+  · have hx' : x ∉ A := hx
+    simp [Set.indicator_of_notMem hx', hx]
 
 end GraphReconstruction

@@ -1,6 +1,9 @@
 module
 
 public import GraphReconstruction.ReconstructionAlgebra
+public import Mathlib.Data.Fintype.Powerset
+public import Mathlib.Data.Fintype.Option
+public import Mathlib.Data.Fintype.Pi
 import Mathlib.Tactic
 
 /-!
@@ -139,5 +142,114 @@ theorem three_vertex_edges_unique {A B : Fin 3 → Fin 3 → ℝ}
     | exact h02
     | exact h12
     | rw [hAs, hBs]; first | exact h01 | exact h02 | exact h12
+
+
+section ThreeVertexSubsets
+
+/-!
+We identify a one-element set with its element, and a two-element set with
+the element of its complement. The pairwise equality and disjointness tests
+identify when two such sets represent the same vertex. The following finite
+checks involve only sets of at most three vertices. They use ordinary
+decidable reflection, not native computation.
+-/
+
+private def represents (A : Finset (Fin 3)) (x : Fin 3) : Prop :=
+  (A.card = 1 ∧ A = {x}) ∨ (A.card = 2 ∧ A = ({x} : Finset (Fin 3))ᶜ)
+
+private instance (A : Finset (Fin 3)) (x : Fin 3) : Decidable (represents A x) := by
+  unfold represents
+  infer_instance
+
+private theorem represents_exists :
+    ∀ A : Finset (Fin 3), A.card = 1 ∨ A.card = 2 → ∃ x : Fin 3, represents A x := by
+  decide
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem represents_same :
+    ∀ (A B : Finset (Fin 3)) (x y : Fin 3),
+      represents A x → represents B y →
+      (x = y ↔ (A.card = B.card ∧ A = B) ∨ (A.card ≠ B.card ∧ Disjoint A B)) := by
+  decide
+
+private theorem trivial_subsets_same_card :
+    ∀ A B : Finset (Fin 3), A.card = B.card → ¬ (A.card = 1 ∨ A.card = 2) →
+      (A = ∅ ∧ B = ∅) ∨ (A = Finset.univ ∧ B = Finset.univ) := by
+  decide
+
+/-- Every injective partial function on three vertices extends to a permutation.
+We express the partial function with an option-valued function. -/
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem extend_three_partial :
+    ∀ f : Fin 3 → Option (Fin 3),
+      (∀ x y z : Fin 3, f x = some z → f y = some z → x = y) →
+      ∃ g : Fin 3 → Fin 3, (∀ x y : Fin 3, g x = g y → x = y) ∧
+        (∀ x z : Fin 3, f x = some z → g x = z) := by
+  decide
+
+/-- Step 2 of Proposition 2.2 for a class of three vertices.
+The sizes, equality relations, and disjointness relations of the family of
+subsets determine that family up to a single permutation of the vertices. -/
+theorem three_vertex_subset_family_unique {ι : Type*}
+    (S T : ι → Finset (Fin 3))
+    (hcard : ∀ i, (S i).card = (T i).card)
+    (heq : ∀ i j, S i = S j ↔ T i = T j)
+    (hdisj : ∀ i j, Disjoint (S i) (S j) ↔ Disjoint (T i) (T j)) :
+    ∃ e : Equiv.Perm (Fin 3), ∀ i v, v ∈ S i ↔ e v ∈ T i := by
+  classical
+  let rel : Fin 3 → Fin 3 → Prop := fun x y =>
+    ∃ i, represents (S i) x ∧ represents (T i) y
+  have hrel : ∀ x y x' y', rel x y → rel x' y' → (x = x' ↔ y = y') := by
+    intro x y x' y' h h'
+    obtain ⟨i, hi, hj⟩ := h
+    obtain ⟨j, hi', hj'⟩ := h'
+    rw [represents_same (S i) (S j) x x' hi hi',
+      represents_same (T i) (T j) y y' hj hj',
+      hcard i, hcard j, heq i j, hdisj i j]
+  let f : Fin 3 → Option (Fin 3) := fun x =>
+    if h : ∃ y, rel x y then some (Classical.choose h) else none
+  have hf_of_rel (x y : Fin 3) (hxy : rel x y) : f x = some y := by
+    dsimp only [f]
+    let h : ∃ z, rel x z := ⟨y, hxy⟩
+    rw [dif_pos h]
+    congr 1
+    exact (hrel x (Classical.choose h) x y (Classical.choose_spec h) hxy).mp rfl
+  have hrel_of_f (x y : Fin 3) (hxy : f x = some y) : rel x y := by
+    dsimp only [f] at hxy
+    split at hxy
+    · rename_i h
+      have hy : Classical.choose h = y := Option.some.inj hxy
+      rw [← hy]
+      exact Classical.choose_spec h
+    · simp at hxy
+  have hinj : ∀ x y z : Fin 3, f x = some z → f y = some z → x = y := by
+    intro x y z hx hy
+    exact (hrel x z y z (hrel_of_f x z hx) (hrel_of_f y z hy)).mpr rfl
+  obtain ⟨g, hg, hext⟩ := extend_three_partial f hinj
+  have hg' : Function.Injective g := fun _ _ h => hg _ _ h
+  let e : Equiv.Perm (Fin 3) := Equiv.ofBijective g ⟨hg', Finite.surjective_of_injective hg'⟩
+  refine ⟨e, ?_⟩
+  intro i v
+  by_cases h : (S i).card = 1 ∨ (S i).card = 2
+  · obtain ⟨x, hx⟩ := represents_exists (S i) h
+    have hT : (T i).card = 1 ∨ (T i).card = 2 := by rwa [← hcard i]
+    obtain ⟨y, hy⟩ := represents_exists (T i) hT
+    have he : e x = y := hext x y (hf_of_rel x y ⟨i, hx, hy⟩)
+    rcases hx with ⟨hS, hS'⟩ | ⟨hS, hS'⟩ <;>
+      rcases hy with ⟨hT, hT'⟩ | ⟨hT, hT'⟩
+    · rw [hS', hT', ← he]
+      simp
+    · have hEq := hcard i
+      omega
+    · have hEq := hcard i
+      omega
+    · rw [hS', hT', ← he]
+      simp
+  · rcases trivial_subsets_same_card (S i) (T i) (hcard i) h with h' | h' <;>
+      rw [h'.1, h'.2] <;> simp
+
+end ThreeVertexSubsets
 
 end GraphReconstruction
