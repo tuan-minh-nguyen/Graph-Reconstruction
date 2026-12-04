@@ -1,6 +1,7 @@
 module
 
-public import GraphReconstruction.Colouring
+public import GraphReconstruction.ColouringWitnesses
+public import Mathlib.Data.Sigma.Basic
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
@@ -320,5 +321,269 @@ theorem max_error_ge_of_biased_errors {B p q a b : ℝ}
     nlinarith [mul_nonneg (sub_nonneg.mpr hs) (show 0 ≤ a + b + 1 by linarith)]
   apply (div_le_iff₀ (by positivity : 0 < 4 * B)).2
   nlinarith [sq_nonneg (a - b)]
+
+
+section RelativeVariance
+
+/-- Exact relative variance of the event count written as an average over
+two independent uniformly chosen events. -/
+theorem finiteMean_countDensity_centered_sq_eq_pair
+    {Ω I : Type*} [Fintype Ω] [Nonempty Ω] [Fintype I] [Nonempty I]
+    (E : I → Set Ω) {p : ℝ} (hp : 0 < p)
+    (hE : ∀ i, finiteMean (finiteEventIndicator (E i)) = p) :
+    finiteMean (fun x => (countDensity E p x - 1) ^ 2) =
+      finiteMean (fun i : I => finiteMean (fun j : I =>
+        finiteMean (finiteEventIndicator (E i ∩ E j)) / p ^ 2 - 1)) := by
+  rw [finiteMean_density_centered_sq _ (finiteMean_countDensity E hp hE),
+    finiteMean_countDensity_sq]
+  let J : I → I → ℝ := fun i j => finiteMean (finiteEventIndicator (E i ∩ E j))
+  change (∑ i, ∑ j, J i j) / ((Fintype.card I : ℝ) * p) ^ 2 - 1 =
+    finiteMean (fun i : I => finiteMean (fun j : I => J i j / p ^ 2 - 1))
+  simp only [finiteMean_sub, finiteMean_const]
+  congr 1
+  unfold finiteMean
+  simp_rw [← Finset.sum_div, div_div]
+  ring
+
+/-- A selection regarded as a four-element vertex set, using an embedding
+of the disjoint union of its four types into the vertex set. -/
+def fourSelectionSet {V : Type*} [DecidableEq V] {k : Fin 4 → ℕ}
+    (e : (Σ i : Fin 4, Fin (k i)) ↪ V) (x : FourSelection k) : Finset V :=
+  Finset.univ.image (fun i => e ⟨i, x i⟩)
+
+private theorem fourSelection_injective {V : Type*} {k : Fin 4 → ℕ}
+    (e : (Σ i : Fin 4, Fin (k i)) ↪ V) (x : FourSelection k) :
+    Function.Injective (fun i : Fin 4 => e ⟨i, x i⟩) := by
+  intro i j h
+  exact congrArg Sigma.fst (e.injective h)
+
+theorem fourSelectionSet_card {V : Type*} [DecidableEq V] {k : Fin 4 → ℕ}
+    (e : (Σ i : Fin 4, Fin (k i)) ↪ V) (x : FourSelection k) :
+    (fourSelectionSet e x).card = 4 := by
+  rw [fourSelectionSet, Finset.card_image_of_injective _ (fourSelection_injective e x)]
+  simp
+
+/-- The number of common vertices of two selected sets is exactly the
+number of types on which their selections agree. -/
+theorem fourSelectionSet_inter_card {V : Type*} [DecidableEq V] {k : Fin 4 → ℕ}
+    (e : (Σ i : Fin 4, Fin (k i)) ↪ V) (x y : FourSelection k) :
+    (fourSelectionSet e x ∩ fourSelectionSet e y).card = (matchingTypes x y).card := by
+  have he : fourSelectionSet e x ∩ fourSelectionSet e y =
+      (matchingTypes x y).image (fun i => e ⟨i, x i⟩) := by
+    ext v
+    simp only [fourSelectionSet, matchingTypes, Finset.mem_inter, Finset.mem_image,
+      Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨⟨i, hi⟩, ⟨j, hj⟩⟩
+      have hσ : (⟨i, x i⟩ : Σ i : Fin 4, Fin (k i)) = ⟨j, y j⟩ :=
+        e.injective (hi.trans hj.symm)
+      have hij : i = j := congrArg Sigma.fst hσ
+      subst j
+      exact ⟨i, eq_of_heq (Sigma.mk.inj_iff.mp hσ).2, hi⟩
+    · rintro ⟨i, hxy, hi⟩
+      exact ⟨⟨i, hi⟩, ⟨i, by simpa only [← hxy] using hi⟩⟩
+  rw [he, Finset.card_image_of_injective _ (fourSelection_injective e x)]
+
+/-- The event that a selected set of four vertices is monochromatic. -/
+def selectionEvent {V C : Type*} [DecidableEq V] {k : Fin 4 → ℕ}
+    (e : (Σ i : Fin 4, Fin (k i)) ↪ V) (x : FourSelection k) : Set (V → C) :=
+  {ξ | monochromatic ξ (fourSelectionSet e x)}
+
+theorem selectionEvent_mean {V C : Type*} [Fintype V] [DecidableEq V]
+    [Fintype C] [Nonempty C] {k : Fin 4 → ℕ}
+    (e : (Σ i : Fin 4, Fin (k i)) ↪ V) (x : FourSelection k) :
+    finiteMean (finiteEventIndicator (selectionEvent (C := C) e x)) =
+      1 / (Fintype.card C : ℝ) ^ 3 := by
+  have hc := fourSelectionSet_card e x
+  have hn : (fourSelectionSet e x).Nonempty := Finset.card_pos.mp (by omega)
+  rw [finiteMean_indicator_colouringProbability, selectionEvent,
+    colouringProbability_monochromatic _ hn, hc]
+  push_cast
+  norm_num
+
+/-- The excess relative joint probability of two selections. -/
+noncomputable def overlapExcess {k : Fin 4 → ℕ} (m : ℝ) (x y : FourSelection k) : ℝ :=
+  if 2 ≤ (matchingTypes x y).card then m ^ ((matchingTypes x y).card - 1) - 1 else 0
+
+/-- The relative joint probability for two four-vertex monochromatic events.
+Overlaps of size zero or one contribute zero to the centered second moment. -/
+theorem selectionEvent_relative_joint {V C : Type*} [Fintype V] [DecidableEq V]
+    [Fintype C] [Nonempty C] {k : Fin 4 → ℕ}
+    (e : (Σ i : Fin 4, Fin (k i)) ↪ V) (x y : FourSelection k) :
+    finiteMean (finiteEventIndicator (selectionEvent (C := C) e x ∩ selectionEvent e y)) /
+        (1 / (Fintype.card C : ℝ) ^ 3) ^ 2 - 1 =
+      overlapExcess (Fintype.card C : ℝ) x y := by
+  classical
+  let s := fourSelectionSet e x
+  let t := fourSelectionSet e y
+  let r := (matchingTypes x y).card
+  let M : ℝ := Fintype.card C
+  have hM : 0 < M := by dsimp [M]; positivity
+  have hs : s.card = 4 := fourSelectionSet_card e x
+  have ht : t.card = 4 := fourSelectionSet_card e y
+  have hr : (s ∩ t).card = r := fourSelectionSet_inter_card e x y
+  have hrle : r ≤ 4 := by
+    dsimp [r]
+    simpa using (matchingTypes x y).card_le_univ
+  have hset : selectionEvent (C := C) e x ∩ selectionEvent e y =
+      {ξ : V → C | monochromatic ξ s ∧ monochromatic ξ t} := rfl
+  rw [finiteMean_indicator_colouringProbability, hset]
+  change (colouringProbability {ξ : V → C | monochromatic ξ s ∧ monochromatic ξ t} : ℝ) /
+    (1 / M ^ 3) ^ 2 - 1 = if 2 ≤ r then M ^ (r - 1) - 1 else 0
+  by_cases h0 : r = 0
+  · have hd : Disjoint s t := Finset.disjoint_iff_inter_eq_empty.mpr
+      (Finset.card_eq_zero.mp (hr.trans h0))
+    rw [colouringProbability_monochromatic_disjoint s t
+      (Finset.card_pos.mp (by omega)) (Finset.card_pos.mp (by omega)) hd, hs, ht]
+    push_cast
+    norm_num [h0] <;> field_simp [ne_of_gt hM] <;> ring
+  · have hn : (s ∩ t).Nonempty := Finset.card_pos.mp (by omega)
+    rw [colouringProbability_monochromatic_four_pair_of_inter_nonempty s t hs ht hn, hr]
+    push_cast
+    change (1 / M ^ (7 - r)) / (1 / M ^ 3) ^ 2 - 1 =
+      if 2 ≤ r then M ^ (r - 1) - 1 else 0
+    have he : M ^ (7 - r) * M ^ (r - 1) = M ^ 6 := by
+      rw [← pow_add]
+      congr 1
+      omega
+    have hquot : (1 / M ^ (7 - r)) / (1 / M ^ 3) ^ 2 = M ^ (r - 1) := by
+      calc
+        _ = M ^ 6 / M ^ (7 - r) := by
+          field_simp [ne_of_gt hM]
+          <;> ring
+        _ = _ := (div_eq_iff (pow_ne_zero _ (ne_of_gt hM))).mpr (by
+          rw [mul_comm, he])
+    rw [hquot]
+    by_cases h2 : 2 ≤ r
+    · rw [if_pos h2]
+    · have h1 : r = 1 := by omega
+      simp [h1]
+
+/-- The pointwise overlap contribution is bounded by a sum over prescribed
+subsets of two, three or four matching types. -/
+noncomputable def subsetOverlapCost {k : Fin 4 → ℕ} (m : ℝ)
+    (x y : FourSelection k) (r : ℕ) : ℝ :=
+  ∑ s ∈ (Finset.univ : Finset (Fin 4)).powersetCard r,
+    m ^ (r - 1) * finiteEventIndicator {z : FourSelection k | ∀ i ∈ s, z i = x i} y
+
+theorem overlapExcess_le_subsetCosts {k : Fin 4 → ℕ} {m : ℝ} (hm : 0 ≤ m)
+    (x y : FourSelection k) :
+    overlapExcess m x y ≤ subsetOverlapCost m x y 2 +
+      subsetOverlapCost m x y 3 + subsetOverlapCost m x y 4 := by
+  classical
+  have hcost (r : ℕ) : 0 ≤ subsetOverlapCost m x y r := by
+    unfold subsetOverlapCost
+    apply Finset.sum_nonneg
+    intro s _
+    apply mul_nonneg (pow_nonneg hm _)
+    unfold finiteEventIndicator
+    split <;> norm_num
+  let S := matchingTypes x y
+  have hcard : S.card ≤ 4 := by simpa using S.card_le_univ
+  have hterm (r : ℕ) (hr : S.card = r) :
+      m ^ (r - 1) ≤ subsetOverlapCost m x y r := by
+    have hS : S ∈ (Finset.univ : Finset (Fin 4)).powersetCard r :=
+      Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hr⟩
+    have hind : finiteEventIndicator {z : FourSelection k | ∀ i ∈ S, z i = x i} y = 1 := by
+      have h : ∀ i ∈ S, y i = x i := by
+        intro i hi
+        exact ((Finset.mem_filter.mp hi).2).symm
+      simp [finiteEventIndicator, h]
+    have h := Finset.single_le_sum
+      (s := (Finset.univ : Finset (Fin 4)).powersetCard r)
+      (f := fun s => m ^ (r - 1) *
+        finiteEventIndicator {z : FourSelection k | ∀ i ∈ s, z i = x i} y)
+      (fun s _ => by
+        apply mul_nonneg (pow_nonneg hm _)
+        unfold finiteEventIndicator
+        split <;> norm_num) hS
+    rw [hind, mul_one] at h
+    exact h
+  change (if 2 ≤ S.card then m ^ (S.card - 1) - 1 else 0) ≤ _
+  split_ifs with h
+  · have hr : S.card = 2 ∨ S.card = 3 ∨ S.card = 4 := by omega
+    rcases hr with hr | hr | hr
+    · rw [hr]
+      linarith [hterm 2 hr, hcost 3, hcost 4]
+    · rw [hr]
+      linarith [hterm 3 hr, hcost 2, hcost 4]
+    · rw [hr]
+      linarith [hterm 4 hr, hcost 2, hcost 3]
+  · linarith [hcost 2, hcost 3, hcost 4]
+
+theorem finiteMean_subsetOverlapCost_le {k : Fin 4 → ℕ} {K m : ℝ}
+    (hK : 0 < K) (hk : ∀ i, K ≤ (k i : ℝ)) (hm : 0 ≤ m)
+    (x : FourSelection k) (r : ℕ) :
+    finiteMean (fun y => subsetOverlapCost m x y r) ≤
+      (Nat.choose 4 r : ℝ) * (m ^ (r - 1) * K⁻¹ ^ r) := by
+  classical
+  let F := (Finset.univ : Finset (Fin 4)).powersetCard r
+  change finiteMean (fun y => ∑ s ∈ F, m ^ (r - 1) *
+    finiteEventIndicator {z : FourSelection k | ∀ i ∈ s, z i = x i} y) ≤ _
+  rw [finiteMean_sum_finset]
+  simp only [finiteMean_const_mul]
+  calc
+    _ ≤ ∑ _s ∈ F, m ^ (r - 1) * K⁻¹ ^ r := by
+      apply Finset.sum_le_sum
+      intro s hs
+      apply mul_le_mul_of_nonneg_left _ (pow_nonneg hm _)
+      have h := finiteMean_match_subset_le x s hK hk
+      rwa [(Finset.mem_powersetCard.mp hs).2] at h
+    _ = _ := by
+      simp [F, nsmul_eq_mul]
+
+/-- Uniform bound on the mean relative covariance of a fixed selection with
+an independent uniform second selection. -/
+theorem finiteMean_overlapExcess_le {k : Fin 4 → ℕ} {K m : ℝ}
+    (hK : 0 < K) (hk : ∀ i, K ≤ (k i : ℝ)) (hm : 0 ≤ m)
+    (x : FourSelection k) :
+    finiteMean (fun y => overlapExcess m x y) ≤
+      6 * m / K ^ 2 + 4 * m ^ 2 / K ^ 3 + m ^ 3 / K ^ 4 := by
+  calc
+    _ ≤ finiteMean (fun y => subsetOverlapCost m x y 2 +
+        subsetOverlapCost m x y 3 + subsetOverlapCost m x y 4) :=
+      finiteMean_mono (overlapExcess_le_subsetCosts hm x)
+    _ ≤ (Nat.choose 4 2 : ℝ) * (m ^ (2 - 1) * K⁻¹ ^ 2) +
+        (Nat.choose 4 3 : ℝ) * (m ^ (3 - 1) * K⁻¹ ^ 3) +
+        (Nat.choose 4 4 : ℝ) * (m ^ (4 - 1) * K⁻¹ ^ 4) := by
+      rw [finiteMean_add, finiteMean_add]
+      exact add_le_add (add_le_add
+        (finiteMean_subsetOverlapCost_le hK hk hm x 2)
+        (finiteMean_subsetOverlapCost_le hK hk hm x 3))
+        (finiteMean_subsetOverlapCost_le hK hk hm x 4)
+    _ = _ := by
+      norm_num [Nat.choose, inv_pow, div_eq_mul_inv]
+      <;> ring
+
+/-- The graph-specific relative variance bound in Section 3.2.
+The index type consists of one selected vertex from each of four disjoint
+types, and each type has size at least K. The count is exactly the sum of
+the indicators of the monochromatic selection events. -/
+theorem fourSelection_countDensity_variance_le
+    {V C : Type*} [Fintype V] [DecidableEq V] [Fintype C] [Nonempty C]
+    {k : Fin 4 → ℕ} (e : (Σ i : Fin 4, Fin (k i)) ↪ V)
+    {K : ℝ} (hK : 0 < K) (hk : ∀ i, K ≤ (k i : ℝ)) :
+    finiteMean (fun ξ : V → C =>
+      (countDensity (selectionEvent e) (1 / (Fintype.card C : ℝ) ^ 3) ξ - 1) ^ 2) ≤
+      6 * (Fintype.card C : ℝ) / K ^ 2 +
+      4 * (Fintype.card C : ℝ) ^ 2 / K ^ 3 + (Fintype.card C : ℝ) ^ 3 / K ^ 4 := by
+  classical
+  letI : Nonempty (FourSelection k) := ⟨fun i =>
+    ⟨0, by exact_mod_cast hK.trans_le (hk i)⟩⟩
+  let p : ℝ := 1 / (Fintype.card C : ℝ) ^ 3
+  have hp : 0 < p := by dsimp [p]; positivity
+  have hE (x : FourSelection k) :
+      finiteMean (finiteEventIndicator (selectionEvent (C := C) e x)) = p :=
+    selectionEvent_mean e x
+  rw [finiteMean_countDensity_centered_sq_eq_pair (selectionEvent e) hp hE]
+  simp_rw [p, selectionEvent_relative_joint]
+  calc
+    _ ≤ finiteMean (fun _ : FourSelection k =>
+        6 * (Fintype.card C : ℝ) / K ^ 2 +
+        4 * (Fintype.card C : ℝ) ^ 2 / K ^ 3 + (Fintype.card C : ℝ) ^ 3 / K ^ 4) :=
+      finiteMean_mono (fun x => finiteMean_overlapExcess_le hK hk (by positivity) x)
+    _ = _ := finiteMean_const _
+
+end RelativeVariance
 
 end GraphReconstruction

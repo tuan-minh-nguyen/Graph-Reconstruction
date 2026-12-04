@@ -14,7 +14,7 @@ is claimed.
 | Proposition 2.2, Steps 1–3 | ReconstructionAlgebra.lean; SmallClassRecovery.lean (candidate) | Check the rank-one gcd test, simultaneous recovery theorem for three-vertex subsets, and uniqueness of group weights; connect these to actual graph word probabilities and complete the two-vertex and multiplicity cases. |
 | Proposition 2.2, Steps 4–5 | ReconstructionAlgebra.lean; SmallClassRecovery.lean (candidate) | Connect the weighted pairings to stationary word probabilities and prove the full graph isomorphism statement. |
 | Section 3.1 | LowerBoundFamily.lean (candidate) | Check the explicit graph and connectedness proof; check the cardinality and degree formulas and the nonisomorphism proof using identical-neighbourhood classes; transport the graphs to Fin n. |
-| Section 3.2 | Switching.lean; Colouring.lean; LowerBoundFamily.lean (candidate) | Equality of the actual record laws after conditioning; connect finite density identities and overlap counting in LowerBoundEstimates.lean (candidate) to the normalized variance estimate. |
+| Section 3.2 | Switching.lean; Colouring.lean; LowerBoundFamily.lean (candidate) | Equality of the actual record laws after conditioning; check the relative variance theorem for the four-type selections in LowerBoundEstimates.lean (candidate), then specialize to the plus and minus sets of the explicit family. |
 | Section 3.3 | Rates.lean; Risk.lean | Connect the finite Cauchy--Schwarz and two-error lower bound in LowerBoundEstimates.lean (candidate) to the actual minimax risk; prove the many-graph limit-one argument. |
 
 The workflow separates the previously committed library from the candidate
@@ -40,3 +40,5 @@ The explicit lower-bound family now has candidate proofs of the cardinalities of
 ColouringWitnesses.lean now contains candidate proofs for both assertions of condition (iv), with a harmless constant eight in the second assertion rather than seven. The estimates for conditions (ii) and (iii) still require formalisation.
 
 LowerBoundEstimates.lean develops the exact finite first and second moment identities for the count of monochromatic selections, the size-biased expectation formula, the Cauchy–Schwarz event bounds, the four-type overlap count for a prescribed subset, and the numerical two-graph error bound. The graph-specific covariance summation and switching identification of the two biased measures are still open in Lean. All new results remain uncompiled candidates.
+
+The candidate theorem `fourSelection_countDensity_variance_le` derives the relative variance bound directly from the uniform colouring probability and the explicit four-type overlap count, with coefficients 6, 4 and 1 at minimum type size K. It does not assume the variance estimate. CI now attempts to emit candidate module object files in dependency order, so subsequent candidate imports can be checked. This is still a source-level result, not a verified declaration.
