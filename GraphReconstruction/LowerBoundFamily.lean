@@ -1,6 +1,7 @@
 module
 
 public import GraphReconstruction.Switching
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Tactic
 
 /-!
@@ -83,5 +84,82 @@ theorem colourWordProbability_eq_of_explicit_plus_switch
   exact colourWordProbability_eq_of_monochromaticSwitch ξ c hξ
     (plusIncidence W) A₀ (plusIncidence_col_sum W) 3
     (plusIncidence_row_sum W) root a as
+
+
+section ExplicitFamily
+
+/-- The plus and minus vertices of type i in the graph G_t of Section 3.1. -/
+abbrev FamilyLeft (k : Fin 4 → ℕ) (t : ℕ) :=
+  (Σ i : Fin 4, Fin (k i - t)) ⊕ (Fin 4 × Fin t)
+
+/-- The six right vertices followed by all the left vertices of G_t. -/
+abbrev FamilyVertex (k : Fin 4 → ℕ) (t : ℕ) :=
+  Fin 6 ⊕ FamilyLeft k t
+
+/-- A plus vertex is adjacent to the three right vertices of its type;
+a minus vertex is adjacent to the complementary three right vertices. -/
+def familyIncidence {k : Fin 4 → ℕ} {t : ℕ}
+    (x : FamilyLeft k t) (j : Fin 6) : Prop :=
+  match x with
+  | Sum.inl p => plusIncidenceNat p.1 j = 1
+  | Sum.inr p => plusIncidenceNat p.1 j = 0
+
+/-- The explicit bipartite graph family in Section 3.1, before transport
+to a vertex set of the form Fin n. -/
+def lowerBoundGraph (k : Fin 4 → ℕ) (t : ℕ) : SimpleGraph (FamilyVertex k t) where
+  Adj u v := match u, v with
+    | Sum.inl j, Sum.inr x => familyIncidence x j
+    | Sum.inr x, Sum.inl j => familyIncidence x j
+    | _, _ => False
+  symm := by
+    intro u v
+    cases u <;> cases v <;> exact id
+  loopless := by
+    intro u
+    cases u <;> exact id
+
+/-- Each plus type shares a right neighbour with plus type 0. -/
+theorem plus_types_share_right : ∀ i : Fin 4, ∃ j : Fin 6,
+    plusIncidenceNat 0 j = 1 ∧ plusIncidenceNat i j = 1 := by
+  decide
+
+/-- Every right vertex has a plus neighbour whenever every plus type is present. -/
+theorem right_has_plus_type : ∀ j : Fin 6, ∃ i : Fin 4,
+    plusIncidenceNat i j = 1 := by
+  decide
+
+/-- Every minus type has a right neighbour. -/
+theorem minus_type_has_right : ∀ i : Fin 4, ∃ j : Fin 6,
+    plusIncidenceNat i j = 0 := by
+  decide
+
+/-- The explicit family is connected when each plus type has a vertex.
+There is no positivity requirement on the number of minus vertices. -/
+theorem lowerBoundGraph_connected (k : Fin 4 → ℕ) (t : ℕ)
+    (hplus : ∀ i, 0 < k i - t) : (lowerBoundGraph k t).Connected := by
+  let p : Fin 4 → FamilyVertex k t :=
+    fun i => Sum.inr (Sum.inl ⟨i, ⟨0, hplus i⟩⟩)
+  let G := lowerBoundGraph k t
+  have plusReach (i : Fin 4) (v : Fin (k i - t)) :
+      G.Reachable (p 0) (Sum.inr (Sum.inl ⟨i, v⟩)) := by
+    obtain ⟨j, h0, hi⟩ := plus_types_share_right i
+    have h₁ : G.Adj (p 0) (Sum.inl j) := h0
+    have h₂ : G.Adj (Sum.inl j) (Sum.inr (Sum.inl ⟨i, v⟩)) := hi
+    exact h₁.reachable.trans h₂.reachable
+  have rightReach (j : Fin 6) : G.Reachable (p 0) (Sum.inl j) := by
+    obtain ⟨i, hi⟩ := right_has_plus_type j
+    have ha : G.Adj (p i) (Sum.inl j) := hi
+    exact (plusReach i ⟨0, hplus i⟩).trans ha.reachable
+  apply SimpleGraph.connected_iff_exists_forall_reachable.mpr
+  refine ⟨p 0, ?_⟩
+  intro v
+  rcases v with j | (x | x)
+  · exact rightReach j
+  · exact plusReach x.1 x.2
+  · obtain ⟨j, hj⟩ := minus_type_has_right x.1
+    have ha : G.Adj (Sum.inl j) (Sum.inr (Sum.inr x)) := hj
+    exact (rightReach j).trans ha.reachable
+
+end ExplicitFamily
 
 end GraphReconstruction

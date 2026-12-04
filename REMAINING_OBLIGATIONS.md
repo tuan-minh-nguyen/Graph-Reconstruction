@@ -1,19 +1,19 @@
 # Remaining obligations for Theorem 1.1
 
 This document follows the current manuscript in `paper/main_graph_reconstruction.tex`.
-The original five proof modules remain unchanged. The three newly added modules
+The original five proof modules remain unchanged. The newly added modules
 are candidate sources: they are not imported by the default library until a
 compiler check and axiom audit succeed. No successful check of these candidates
 is claimed.
 
 | Manuscript component | Existing support | Remaining work |
 | --- | --- | --- |
-| Definition 1 | Risk.lean | Construct the actual walk and colour-record measures; identify their finite initial word probabilities. |
+| Definition 1 | Risk.lean; ObservationLaw.lean (candidate) | Check the construction of the actual walk and colour-record measures; identify their finite initial word probabilities and stationary frequencies. |
 | Lemma 2.1(i) | Colouring.lean | Already has the monochromatic quadruple bound. |
 | Lemma 2.1(ii)–(iv) | ColouringWitnesses.lean (candidate) | Check the disjoint-event and triple-witness estimates; assemble all neighbour collision estimates, including the common-neighbour leaf bound. |
 | Proposition 2.2, Steps 1–3 | ReconstructionAlgebra.lean; SmallClassRecovery.lean (candidate) | Prove singleton identification with the rank and gcd test, simultaneous recovery of subsets of at most three vertices, recovery of group weights. |
 | Proposition 2.2, Steps 4–5 | ReconstructionAlgebra.lean; SmallClassRecovery.lean (candidate) | Connect the weighted pairings to stationary word probabilities and prove the full graph isomorphism statement. |
-| Section 3.1 | LowerBoundFamily.lean (candidate) | Construct the entire family on Fin n, prove connectedness, degrees, and nonisomorphism. |
+| Section 3.1 | LowerBoundFamily.lean (candidate) | Check the explicit graph and connectedness proof; compute its cardinality, degrees and nonisomorphism, and transport to Fin n. |
 | Section 3.2 | Switching.lean; Colouring.lean; LowerBoundFamily.lean (candidate) | Equality of the actual record laws after conditioning; size-biased identity; full second-moment estimate. |
 | Section 3.3 | Rates.lean; Risk.lean | Transfer the estimates to the actual minimax risk, including the limit-one lower bound. |
 
@@ -26,3 +26,5 @@ being described as certified.
 The previous temporary workspace and original build logs were not recovered.
 These candidates reconstruct specific missing arguments from the manuscript;
 they are not represented as recovered unpublished files.
+
+The latest candidate batch constructs the simple random walk by the Ionescu–Tulcea theorem and its independent product with the uniform colouring law. It also defines the full bipartite graph family on an explicit vertex type and proves connectedness at source level. These are candidate proofs until CI succeeds. The preceding two workflow runs failed without any recorded steps or retrievable logs; a runner diagnostic is now included.

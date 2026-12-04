@@ -9,6 +9,15 @@ permissions:
   contents: read
 
 jobs:
+  runner-diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check runner allocation
+        run: uname -a
+      - uses: actions/checkout@v4
+      - name: Read pinned toolchain
+        run: cat lean-toolchain
   verified-library:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -40,10 +49,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in GraphReconstruction/ColouringWitnesses.lean GraphReconstruction/SmallClassRecovery.lean GraphReconstruction/LowerBoundFamily.lean; do
-            lake env lean "$file" 2>&1 | tee "$(basename "$file").log"
-            if grep -E "declaration uses 'sorry'|sorryAx" "$(basename "$file").log"; then exit 1; fi
+          failed=0
+          for file in GraphReconstruction/ColouringWitnesses.lean GraphReconstruction/SmallClassRecovery.lean GraphReconstruction/LowerBoundFamily.lean GraphReconstruction/ObservationLaw.lean; do
+            if ! lake env lean "$file" 2>&1 | tee "$(basename "$file").log"; then failed=1; fi
+            if grep -E "declaration uses 'sorry'|sorryAx" "$(basename "$file").log"; then failed=1; fi
           done
+          exit "$failed"
       - name: Preserve candidate logs
         if: always()
         uses: actions/upload-artifact@v4
