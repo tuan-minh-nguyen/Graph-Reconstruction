@@ -154,7 +154,7 @@ theorem lowerBoundGraph_connected (k : Fin 4 → ℕ) (t : ℕ)
     obtain ⟨i, hi⟩ := right_has_plus_type j
     have ha : G.Adj (p i) (Sum.inl j) := hi
     exact (plusReach i ⟨0, hplus i⟩).trans ha.reachable
-  apply SimpleGraph.connected_iff_exists_forall_reachable.mpr
+  apply (SimpleGraph.connected_iff_exists_forall_reachable G).mpr
   refine ⟨p 0, ?_⟩
   intro v
   rcases v with j | (x | x)
@@ -212,15 +212,45 @@ theorem familyDegree_left (k : Fin 4 → ℕ) (t : ℕ) (x : FamilyLeft k t) :
   classical
   unfold familyDegree
   rw [Fintype.sum_sum_type]
+  have hzero : (∑ y : FamilyLeft k t,
+      if (lowerBoundGraph k t).Adj (Sum.inr x) (Sum.inr y) then 1 else 0) = 0 := by
+    apply Finset.sum_eq_zero
+    intro y _
+    exact if_neg (by exact id)
+  rw [hzero, add_zero]
   cases x with
   | inl p =>
-    simp only [lowerBoundGraph, familyIncidence, if_false, Finset.sum_const_zero, add_zero,
-      plusIncidenceNat_eq_one_iff]
-    exact plusIncidenceNat_row_sum p.1
+    calc
+      _ = ∑ j : Fin 6, plusIncidenceNat p.1 j := by
+        apply Finset.sum_congr rfl
+        intro j _
+        by_cases hj : plusIncidenceNat p.1 j = 1
+        · have hAdj : (lowerBoundGraph k t).Adj
+              (Sum.inr (Sum.inl p)) (Sum.inl j) := hj
+          rw [if_pos hAdj]
+          exact hj.symm
+        · have hAdj : ¬(lowerBoundGraph k t).Adj
+              (Sum.inr (Sum.inl p)) (Sum.inl j) := hj
+          rw [if_neg hAdj]
+          have hle := plusIncidenceNat_le_one p.1 j
+          omega
+      _ = 3 := plusIncidenceNat_row_sum p.1
   | inr p =>
-    simp only [lowerBoundGraph, familyIncidence, if_false, Finset.sum_const_zero, add_zero,
-      plusIncidenceNat_eq_zero_iff]
-    exact minusIncidenceNat_row_sum p.1
+    calc
+      _ = ∑ j : Fin 6, (1 - plusIncidenceNat p.1 j) := by
+        apply Finset.sum_congr rfl
+        intro j _
+        by_cases hj : plusIncidenceNat p.1 j = 0
+        · have hAdj : (lowerBoundGraph k t).Adj
+              (Sum.inr (Sum.inr p)) (Sum.inl j) := hj
+          rw [if_pos hAdj, hj]
+        · have hAdj : ¬(lowerBoundGraph k t).Adj
+              (Sum.inr (Sum.inr p)) (Sum.inl j) := hj
+          rw [if_neg hAdj]
+          have hle := plusIncidenceNat_le_one p.1 j
+          have hjone : plusIncidenceNat p.1 j = 1 := by omega
+          rw [hjone]
+      _ = 3 := minusIncidenceNat_row_sum p.1
 
 /-- Each right vertex has degree equal to the sum of the corresponding two
 type sizes, independent of t. We express the two types by their plus incidences. -/
@@ -230,15 +260,42 @@ theorem familyDegree_right (k : Fin 4 → ℕ) (t : ℕ) (j : Fin 6)
   classical
   unfold familyDegree
   rw [Fintype.sum_sum_type]
-  simp only [lowerBoundGraph, if_false, Finset.sum_const_zero, zero_add]
-  rw [Fintype.sum_sum_type, Fintype.sum_sigma, Fintype.sum_prod_type]
-  simp only [familyIncidence, plusIncidenceNat_eq_one_iff, plusIncidenceNat_eq_zero_iff,
-    Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  rw [← Finset.sum_add_distrib]
+  have hzero : (∑ j' : Fin 6,
+      if (lowerBoundGraph k t).Adj (Sum.inl j) (Sum.inl j') then 1 else 0) = 0 := by
+    apply Finset.sum_eq_zero
+    intro j' _
+    exact if_neg (by exact id)
+  rw [hzero, zero_add, Fintype.sum_sum_type, Fintype.sum_sigma, Fintype.sum_prod_type]
+  have hplus (i : Fin 4) (v : Fin (k i - t)) :
+      (if (lowerBoundGraph k t).Adj (Sum.inl j) (Sum.inr (Sum.inl ⟨i, v⟩))
+        then 1 else 0) = plusIncidenceNat i j := by
+    by_cases hj : plusIncidenceNat i j = 1
+    · have hAdj : (lowerBoundGraph k t).Adj (Sum.inl j) (Sum.inr (Sum.inl ⟨i, v⟩)) := hj
+      rw [if_pos hAdj]
+      exact hj.symm
+    · have hAdj : ¬(lowerBoundGraph k t).Adj (Sum.inl j) (Sum.inr (Sum.inl ⟨i, v⟩)) := hj
+      rw [if_neg hAdj]
+      have hle := plusIncidenceNat_le_one i j
+      omega
+  have hminus (i : Fin 4) (v : Fin t) :
+      (if (lowerBoundGraph k t).Adj (Sum.inl j) (Sum.inr (Sum.inr (i, v)))
+        then 1 else 0) = 1 - plusIncidenceNat i j := by
+    by_cases hj : plusIncidenceNat i j = 0
+    · have hAdj : (lowerBoundGraph k t).Adj (Sum.inl j) (Sum.inr (Sum.inr (i, v))) := hj
+      rw [if_pos hAdj, hj]
+    · have hAdj : ¬(lowerBoundGraph k t).Adj (Sum.inl j) (Sum.inr (Sum.inr (i, v))) := hj
+      rw [if_neg hAdj]
+      have hle := plusIncidenceNat_le_one i j
+      have hjone : plusIncidenceNat i j = 1 := by omega
+      rw [hjone]
+  simp_rw [hplus, hminus]
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  change (∑ i : Fin 4, (k i - t) * plusIncidenceNat i j) +
+    (∑ i : Fin 4, t * (1 - plusIncidenceNat i j)) = _
   have hsum : ∑ i : Fin 4, t * (1 - plusIncidenceNat i j) =
       ∑ i : Fin 4, t * plusIncidenceNat i j := by
     simp only [← Finset.mul_sum, minusIncidenceNat_col_sum, plusIncidenceNat_col_sum]
-  rw [Finset.sum_add_distrib, hsum, ← Finset.sum_add_distrib]
+  rw [hsum, ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro i _
   rw [← add_mul, Nat.sub_add_cancel (h i)]

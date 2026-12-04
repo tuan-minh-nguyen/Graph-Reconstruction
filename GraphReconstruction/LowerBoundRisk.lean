@@ -349,10 +349,10 @@ theorem graphReconstructionRisk_ge_of_consecutive
         Finset.sum_le_sum (fun i _ => hnear i)
       _ = (∑ i : Fin L, (μ i₀).real (E i)) + (L:ℝ)*((L:ℝ)*δ) := by
         simp [Finset.sum_add_distrib,nsmul_eq_mul]
-      _ ≤ _ := add_le_add_right hsum _
+      _ ≤ _ := by linarith only [hsum]
   have hlow : (L:ℝ)*(1-R) ≤ ∑ i : Fin L, (μ i).real (E i) := by
     calc
-      _ = ∑ _i : Fin L, (1-R) := by simp [nsmul_eq_mul]
+      _ = ∑ _i : Fin L, (1-R) := by simp [nsmul_eq_mul, mul_sub]
       _ ≤ _ := Finset.sum_le_sum (fun i _ => hsucc i)
   have hL' : 0 < (L:ℝ) := Nat.cast_pos.mpr hL
   have hdiv : 1-R ≤ (1+(L:ℝ)*((L:ℝ)*δ))/(L:ℝ) :=

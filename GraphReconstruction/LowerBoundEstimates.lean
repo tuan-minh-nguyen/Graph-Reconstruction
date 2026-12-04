@@ -18,7 +18,7 @@ moment formulas; that equality must be proved separately by switching.
 
 @[expose] public section
 
-open scoped BigOperators
+open scoped BigOperators Classical
 
 namespace GraphReconstruction
 
@@ -106,6 +106,16 @@ rational colouring probability. -/
 theorem finiteMean_indicator_colouringProbability
     {V C : Type*} [Fintype V] [Fintype C] [Nonempty C] (E : Set (V → C)) :
     finiteMean (finiteEventIndicator E) = (colouringProbability E : ℝ) := by
+  classical
+  rw [finiteMean_indicator, colouringProbability]
+  simp only [Rat.cast_div, Rat.cast_natCast, Nat.card_eq_fintype_card]
+
+/-- The same comparison with the canonical function-type enumeration induced
+by decidable equality on the vertices. -/
+theorem finiteMean_indicator_colouringProbability_of_decidable
+    {V C : Type*} [Fintype V] [DecidableEq V] [Fintype C] [Nonempty C]
+    (E : Set (V → C)) :
+    finiteMean (finiteEventIndicator E) = (colouringProbability E : ℝ) := by
   rw [finiteMean_indicator, colouringProbability]
   simp only [Rat.cast_div, Rat.cast_natCast, Nat.card_eq_fintype_card]
 
@@ -162,12 +172,13 @@ theorem finiteMean_countDensity_mul [Fintype I] (E : I → Set Ω)
         (∑ i, finiteEventIndicator (E i) x * f x) / ((Fintype.card I : ℝ) * p)) := by
       congr 1
       funext x
-      simp only [countDensity, finiteEventCount, Finset.sum_mul]
-      ring
+      simp only [countDensity, finiteEventCount, div_mul_eq_mul_div, Finset.sum_mul]
     _ = _ := by
-      rw [finiteMean_div_const, finiteMean_sum]
-      unfold finiteMean
-      rw [← Finset.sum_div]
+      rw [finiteMean_div_const, finiteMean_sum, finiteMean_div_const]
+      change (∑ i, finiteMean (fun x => finiteEventIndicator (E i) x * f x)) /
+          ((Fintype.card I : ℝ) * p) =
+        ((∑ i, finiteMean (fun x => finiteEventIndicator (E i) x * f x)) /
+          (Fintype.card I : ℝ)) / p
       ring
 
 /-- The centered second moment is the variance of a density of mean one. -/
@@ -396,7 +407,7 @@ theorem selectionEvent_mean {V C : Type*} [Fintype V] [DecidableEq V]
       1 / (Fintype.card C : ℝ) ^ 3 := by
   have hc := fourSelectionSet_card e x
   have hn : (fourSelectionSet e x).Nonempty := Finset.card_pos.mp (by omega)
-  rw [finiteMean_indicator_colouringProbability, selectionEvent,
+  rw [finiteMean_indicator_colouringProbability_of_decidable, selectionEvent,
     colouringProbability_monochromatic _ hn, hc]
   push_cast
   norm_num
@@ -427,7 +438,7 @@ theorem selectionEvent_relative_joint {V C : Type*} [Fintype V] [DecidableEq V]
     simpa using (matchingTypes x y).card_le_univ
   have hset : selectionEvent (C := C) e x ∩ selectionEvent e y =
       {ξ : V → C | monochromatic ξ s ∧ monochromatic ξ t} := rfl
-  rw [finiteMean_indicator_colouringProbability, hset]
+  rw [finiteMean_indicator_colouringProbability_of_decidable, hset]
   change (colouringProbability {ξ : V → C | monochromatic ξ s ∧ monochromatic ξ t} : ℝ) /
     (1 / M ^ 3) ^ 2 - 1 = if 2 ≤ r then M ^ (r - 1) - 1 else 0
   by_cases h0 : r = 0
@@ -488,7 +499,11 @@ theorem overlapExcess_le_subsetCosts {k : Fin 4 → ℕ} {m : ℝ} (hm : 0 ≤ m
       have h : ∀ i ∈ S, y i = x i := by
         intro i hi
         exact ((Finset.mem_filter.mp hi).2).symm
-      simp [finiteEventIndicator, h]
+      unfold finiteEventIndicator
+      split
+      · rfl
+      · rename_i hn
+        exact (hn h).elim
     have h := Finset.single_le_sum
       (s := (Finset.univ : Finset (Fin 4)).powersetCard r)
       (f := fun s => m ^ (r - 1) *

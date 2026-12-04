@@ -107,7 +107,7 @@ section Family
 
 /-- Splitting a finite set into a prescribed point and all the remaining
 points, retaining their natural order. -/
-private noncomputable def finPointSplit {q : ℕ} (p : Fin (q+1)) :
+noncomputable def finPointSplit {q : ℕ} (p : Fin (q+1)) :
     Unit ⊕ Fin q ≃ Fin (q+1) := by
   let f : Unit ⊕ Fin q → Fin (q+1) := Sum.elim (fun _ => p) p.succAbove
   refine Equiv.ofBijective f ⟨?_, ?_⟩
@@ -127,7 +127,7 @@ private noncomputable def finPointSplit {q : ℕ} (p : Fin (q+1)) :
     · obtain ⟨b,hb⟩ := Fin.exists_succAbove_eq h
       exact ⟨Sum.inr b,hb⟩
 
-private def sigmaUnitEquiv (I : Type*) : I ≃ (Σ _ : I, Unit) where
+def sigmaUnitEquiv (I : Type*) : I ≃ (Σ _ : I, Unit) where
   toFun i := ⟨i,()⟩
   invFun i := i.1
   left_inv _ := rfl
@@ -138,7 +138,7 @@ representations of consecutive graphs. -/
 abbrev FamilyRest (k : Fin 4 → ℕ) (t : ℕ) :=
   Fin 6 ⊕ ((Σ i : Fin 4, Fin (k i - (t+1))) ⊕ (Fin 4 × Fin t))
 
-private def plusRearrange (P M : Type*) :
+def plusRearrange (P M : Type*) :
     Fin 4 ⊕ (Fin 6 ⊕ (P ⊕ M)) ≃ Fin 6 ⊕ ((Fin 4 ⊕ P) ⊕ M) where
   toFun
     | Sum.inl i => Sum.inr (Sum.inl (Sum.inl i))
@@ -153,7 +153,7 @@ private def plusRearrange (P M : Type*) :
   left_inv := by rintro (i | (j | (p | m))) <;> rfl
   right_inv := by rintro (j | ((i | p) | m)) <;> rfl
 
-private def minusRearrange (P M : Type*) :
+def minusRearrange (P M : Type*) :
     Fin 4 ⊕ (Fin 6 ⊕ (P ⊕ M)) ≃ Fin 6 ⊕ (P ⊕ (Fin 4 ⊕ M)) where
   toFun
     | Sum.inl i => Sum.inr (Sum.inr (Sum.inl i))
@@ -168,10 +168,10 @@ private def minusRearrange (P M : Type*) :
   left_inv := by rintro (i | (j | (p | m))) <;> rfl
   right_inv := by rintro (j | (p | (i | m))) <;> rfl
 
-private theorem plusSize_succ {k t : ℕ} (h : t+1 ≤ k) :
+theorem plusSize_succ {k t : ℕ} (h : t+1 ≤ k) :
     k - (t+1) + 1 = k-t := by omega
 
-private noncomputable def splitPlusTypes (k : Fin 4 → ℕ) (t : ℕ)
+noncomputable def splitPlusTypes (k : Fin 4 → ℕ) (t : ℕ)
     (h : ∀ i, t+1 ≤ k i) (s : FourSelection (fun i => k i-t)) :
     Fin 4 ⊕ (Σ i : Fin 4, Fin (k i-(t+1))) ≃ (Σ i : Fin 4, Fin (k i-t)) :=
   (Equiv.sumCongr (sigmaUnitEquiv (Fin 4)) (Equiv.refl _)).trans
@@ -180,7 +180,7 @@ private noncomputable def splitPlusTypes (k : Fin 4 → ℕ) (t : ℕ)
         (finPointSplit (Fin.cast (plusSize_succ (h i)).symm (s i))).trans
           (finCongr (plusSize_succ (h i)))))
 
-private noncomputable def splitMinusTypes (t : ℕ)
+noncomputable def splitMinusTypes (t : ℕ)
     (s : FourSelection (fun _ => t+1)) :
     Fin 4 ⊕ (Fin 4 × Fin t) ≃ (Fin 4 × Fin (t+1)) :=
   (Equiv.sumCongr (sigmaUnitEquiv (Fin 4)) (Equiv.sigmaEquivProd (Fin 4) (Fin t)).symm).trans
@@ -205,8 +205,8 @@ noncomputable def minusSplitEquiv (k : Fin 4 → ℕ) (t : ℕ)
 @[simp] theorem plusSplitEquiv_selected (k : Fin 4 → ℕ) (t : ℕ)
     (h : ∀ i, t+1 ≤ k i) (s : FourSelection (fun i => k i-t)) (i : Fin 4) :
     plusSplitEquiv k t h s (Sum.inl i) = Sum.inr (Sum.inl ⟨i,s i⟩) := by
-  change Sum.inr (Sum.inl ⟨i,Fin.cast (plusSize_succ (h i))
-    (Fin.cast (plusSize_succ (h i)).symm (s i))⟩) = _
+  change Sum.inr (Sum.inl (⟨i,Fin.cast (plusSize_succ (h i))
+    (Fin.cast (plusSize_succ (h i)).symm (s i))⟩ : Σ i : Fin 4, Fin (k i-t))) = _
   have he : Fin.cast (plusSize_succ (h i))
       (Fin.cast (plusSize_succ (h i)).symm (s i)) = s i := Fin.ext rfl
   rw [he]
@@ -300,8 +300,15 @@ theorem familyMinusAdjacency_blocks (k : Fin 4 → ℕ) (t : ℕ)
       cases v with
       | inl j =>
         rw [Matrix.fromBlocks_apply₁₂,switched_plusIncidence_right]
-        simpa [graphAdjacencyArray,lowerBoundGraph,familyIncidence] using
-          minusIncidence_cast_indicator i j
+        by_cases hij : plusIncidenceNat i j = 0
+        · have hAdj : (lowerBoundGraph k (t+1)).Adj
+              (Sum.inr (Sum.inr (i, s' i))) (Sum.inl j) := hij
+          simp [graphAdjacencyArray,hAdj,hij]
+        · have hAdj : ¬(lowerBoundGraph k (t+1)).Adj
+              (Sum.inr (Sum.inr (i, s' i))) (Sum.inl j) := hij
+          have hle := plusIncidenceNat_le_one i j
+          have hone : plusIncidenceNat i j = 1 := by omega
+          simp [graphAdjacencyArray,hAdj,hone]
       | inr j =>
         rw [Matrix.fromBlocks_apply₁₂,switched_plusIncidence_left]
         cases j <;> simp [graphAdjacencyArray,minusSplitEquiv,minusRearrange,lowerBoundGraph]
@@ -311,8 +318,15 @@ theorem familyMinusAdjacency_blocks (k : Fin 4 → ℕ) (t : ℕ)
       cases u with
       | inl i =>
         rw [Matrix.fromBlocks_apply₂₁,Matrix.transpose_apply,switched_plusIncidence_right]
-        simpa [graphAdjacencyArray,lowerBoundGraph,familyIncidence] using
-          minusIncidence_cast_indicator j i
+        by_cases hji : plusIncidenceNat j i = 0
+        · have hAdj : (lowerBoundGraph k (t+1)).Adj
+              (Sum.inl i) (Sum.inr (Sum.inr (j, s' j))) := hji
+          simp [graphAdjacencyArray,hAdj,hji]
+        · have hAdj : ¬(lowerBoundGraph k (t+1)).Adj
+              (Sum.inl i) (Sum.inr (Sum.inr (j, s' j))) := hji
+          have hle := plusIncidenceNat_le_one j i
+          have hone : plusIncidenceNat j i = 1 := by omega
+          simp [graphAdjacencyArray,hAdj,hone]
       | inr i =>
         rw [Matrix.fromBlocks_apply₂₁,Matrix.transpose_apply,switched_plusIncidence_left]
         cases i <;> simp [graphAdjacencyArray,minusSplitEquiv,minusRearrange,lowerBoundGraph]
@@ -454,14 +468,30 @@ theorem familyFixedColourRecordLaw_switch (k : Fin 4 → ℕ) (t : ℕ)
     change (if G.graph.val.Adj (e u) (e v) then (1:ℝ) else 0) =
       (if (lowerBoundGraph k t).Adj (plusSplitEquiv k t h s u)
         (plusSplitEquiv k t h s v) then 1 else 0)
-    rw [familyRootedGraph_adj]
+    by_cases hGuv : G.graph.val.Adj (e u) (e v)
+    · have hLuv : (lowerBoundGraph k t).Adj (plusSplitEquiv k t h s u)
+          (plusSplitEquiv k t h s v) :=
+        (familyRootedGraph_adj k t n ht hp hn _ _).mp hGuv
+      simp [hGuv,hLuv]
+    · have hLuv : ¬(lowerBoundGraph k t).Adj (plusSplitEquiv k t h s u)
+          (plusSplitEquiv k t h s v) := fun hLuv =>
+        hGuv ((familyRootedGraph_adj k t n ht hp hn _ _).mpr hLuv)
+      simp [hGuv,hLuv]
   have hHadj : graphAdjacencyArray (H.graph.val.comap f) =
       graphAdjacencyArray ((lowerBoundGraph k (t+1)).comap (minusSplitEquiv k t s')) := by
     ext u v
     change (if H.graph.val.Adj (f u) (f v) then (1:ℝ) else 0) =
       (if (lowerBoundGraph k (t+1)).Adj (minusSplitEquiv k t s' u)
         (minusSplitEquiv k t s' v) then 1 else 0)
-    rw [familyRootedGraph_adj]
+    by_cases hHuv : H.graph.val.Adj (f u) (f v)
+    · have hLuv : (lowerBoundGraph k (t+1)).Adj (minusSplitEquiv k t s' u)
+          (minusSplitEquiv k t s' v) :=
+        (familyRootedGraph_adj k (t+1) n h hp' hn _ _).mp hHuv
+      simp [hHuv,hLuv]
+    · have hLuv : ¬(lowerBoundGraph k (t+1)).Adj (minusSplitEquiv k t s' u)
+          (minusSplitEquiv k t s' v) := fun hLuv =>
+        hHuv ((familyRootedGraph_adj k (t+1) n h hp' hn _ _).mpr hLuv)
+      simp [hHuv,hLuv]
   have hG' : graphAdjacencyArray (G.graph.val.comap e) =
       Matrix.fromBlocks 0 M Mᵀ A₀ := hGadj.trans (familyPlusAdjacency_blocks k t h s)
   have hH' : graphAdjacencyArray (H.graph.val.comap f) =
@@ -526,7 +556,8 @@ theorem familySelectionExpectation_eq (k : Fin 4 → ℕ) (t : ℕ)
   change finiteMean (fun ξ => finiteEventIndicator E ξ * (fixedColourRecordLaw G ξ).real A) =
     finiteMean (fun η => finiteEventIndicator F η * (fixedColourRecordLaw H η).real A)
   simp_rw [hterm]
-  exact finiteMean_comp_perm p _
+  exact finiteMean_comp_perm p
+    (fun η : VertexColouring n m => finiteEventIndicator F η * (fixedColourRecordLaw H η).real A)
 
 private theorem familyDensity_mean {k : Fin 4 → ℕ} (e : (Σ i : Fin 4, Fin (k i)) ↪ Fin n)
     (hk : ∀ i, 0 < k i) :
@@ -559,13 +590,13 @@ theorem familyBiasedRecordMeasure_eq (k : Fin 4 → ℕ) (t : ℕ)
   let F := selectionEvent (C := Fin (m:ℕ)) (familyMinusEmbedding k (t+1) n h hn)
   let p : ℝ := 1 / ((m:ℕ):ℝ)^3
   letI : Nonempty (FourSelection (fun i => k i-t)) := ⟨fun i => ⟨0,hp i⟩⟩
-  letI : Nonempty (FourSelection (fun _ : Fin 4 => t+1)) := ⟨fun _ => ⟨0,by omega⟩⟩
+  letI : Nonempty (FourSelection (fun _ : Fin 4 => t+1)) := ⟨fun _ => (0 : Fin (t+1))⟩
   have hw : ∀ ξ, 0 ≤ countDensity E p ξ := countDensity_nonneg E (by positivity)
   have hz : ∀ ξ, 0 ≤ countDensity F p ξ := countDensity_nonneg F (by positivity)
   have hwmean : finiteMean (countDensity E p) = 1 :=
     familyDensity_mean (familyPlusEmbedding k t n ht hn) hp
   have hzmean : finiteMean (countDensity F p) = 1 :=
-    familyDensity_mean (familyMinusEmbedding k (t+1) n h hn) (fun _ => by omega)
+    familyDensity_mean (familyMinusEmbedding k (t+1) n h hn) (fun _ => Nat.zero_lt_succ t)
   letI : IsProbabilityMeasure (weightedColourRecordMeasure G (countDensity E p)) :=
     weightedColourRecordMeasure_isProbability G _ hw hwmean
   letI : IsProbabilityMeasure (weightedColourRecordMeasure H (countDensity F p)) :=
@@ -589,7 +620,7 @@ theorem familyBiasedRecordMeasure_eq (k : Fin 4 → ℕ) (t : ℕ)
     dsimp [a,b]
     rw [familySelectionExpectation_eq (m := m) k t h hp hp' hn s s' A]
   let s₀ : FourSelection (fun i => k i-t) := fun i => ⟨0,hp i⟩
-  let s₁ : FourSelection (fun _ : Fin 4 => t+1) := fun _ => ⟨0,by omega⟩
+  let s₁ : FourSelection (fun _ : Fin 4 => t+1) := fun _ => (0 : Fin (t+1))
   have ha : a = fun _ => b s₁ := funext (fun s => heq s s₁)
   have hb : b = fun _ => b s₁ := funext (fun s => (heq s₀ s).symm.trans (heq s₀ s₁))
   rw [ha,hb,finiteMean_const,finiteMean_const]
@@ -643,7 +674,7 @@ theorem graphReconstructionRisk_ge_family (k : Fin 4 → ℕ) (t : ℕ)
   have hwmean : finiteMean w = 1 := familyDensity_mean
     (familyPlusEmbedding k t n ht hn) hp
   have hzmean : finiteMean z = 1 := familyDensity_mean
-    (familyMinusEmbedding k (t+1) n h hn) (fun _ => by omega)
+    (familyMinusEmbedding k (t+1) n h hn) (fun _ => Nat.zero_lt_succ t)
   have hne : G.graph.isoClass ≠ H.graph.isoClass :=
     familyRootedGraph_isoClass_ne k t (t+1) n (by omega) hk hsize ht h hp hp' hn
   have hvarw : finiteMean (fun ξ => (w ξ-1)^2) ≤ selectionVarianceBound (m:ℕ) K :=

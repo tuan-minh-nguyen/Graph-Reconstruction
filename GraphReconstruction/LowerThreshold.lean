@@ -126,6 +126,7 @@ theorem graphReconstructionRiskAt_many_graphs (n L : ℕ) (m : ℕ+)
   letI : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.mpr (by omega)
   rw [graphReconstructionRiskAt_eq]
   have hp := family_interval_parameters n L hL hn
+  have hnpos : 0 < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
   exact graphReconstructionRisk_ge_family_interval (m := m)
     (balancedTypeSizes n) (firstFamilyParameter n) L hL
     (balancedTypeSizes_sum n (by omega)) hp.1 hp.2.1 (by positivity)
@@ -187,7 +188,7 @@ theorem scale_tendsto_atTop_of_risk_tendsto_zero (m : ℕ → ℕ+)
 private theorem varianceBound_tendsto_zero (m : ℕ → ℕ+)
     (h : Tendsto (fun n : ℕ => ((m n:ℕ):ℝ)/(n:ℝ)^(4/3:ℝ)) atTop (𝓝 0)) :
     Tendsto (fun n : ℕ => selectionVarianceBound (m n:ℕ) ((n:ℝ)/20)) atTop (𝓝 0) := by
-  have hr := (tendsto_const_nhds (c := (160000:ℝ))).mul (lower_rate_tendsto_zero m h)
+  have hr := (lower_rate_tendsto_zero m h).const_mul (160000 : ℝ)
   simp only [mul_zero] at hr
   refine squeeze_zero' (.of_forall fun n => ?_) ?_ hr
   · unfold selectionVarianceBound
@@ -219,6 +220,7 @@ theorem graphReconstructionRiskAt_tendsto_one (m : ℕ → ℕ+)
     filter_upwards [eventually_ge_atTop (100*(L+1)),
       (tendsto_order.1 hs).2 _ hδ] with n hn hsn
     have hl := graphReconstructionRiskAt_many_graphs n L (m n) hL' hn
+    simp only [Function.comp_apply] at hsn
     have hsn' := (lt_div_iff₀ (show 0 < 4*(L:ℝ) by positivity)).mp hsn
     linarith only [hl,hsmall,hsn']
   · intro a ha
