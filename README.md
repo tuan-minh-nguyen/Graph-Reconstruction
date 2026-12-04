@@ -1,7 +1,7 @@
-# Graph reconstruction from the colours observed by a random walk
+# Graph reconstruction from the colours observed along a random walk
 
 Lean 4.33.1 formalisation of Theorem 1.1 of the manuscript
-*[The colour threshold for graph reconstruction from a random walk](paper/main.pdf)*
+*[Graph reconstruction from the colours observed along a random walk](paper/main.pdf)*
 by [Tuan-Minh Nguyen](https://sites.google.com/site/minhbsu/).
 This work answers an open question posed by Itai Benjamini, Gady Kozma,
 László Lovász, Dan Romik and Gábor Tardos (2006).
