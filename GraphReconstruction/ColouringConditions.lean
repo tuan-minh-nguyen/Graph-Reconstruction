@@ -3,6 +3,7 @@ module
 public import GraphReconstruction.ColouringWitnesses
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.Finset.Prod
+public import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Tactic
 
 /-!
@@ -697,5 +698,305 @@ theorem colouringProbability_lowDegreeEdge_le (G : SimpleGraph V) :
         _ ≤ (Fintype.card V : ℚ) * (2 / (Fintype.card C : ℚ)) :=
           mul_le_mul_of_nonneg_right (Nat.cast_le.mpr I.card_le_univ) (by positivity)
         _ = _ := by ring
+
+
+/-- The union of the neighbourhoods outside a prescribed pair. -/
+noncomputable def outsideNeighbourUnion (G : SimpleGraph V) (u v : V) : Finset V :=
+  ((neighboursIn G Finset.univ u ∪ neighboursIn G Finset.univ v).erase u).erase v
+
+/-- The symmetric difference of the neighbourhoods outside a prescribed pair. -/
+noncomputable def outsideNeighbourDifference (G : SimpleGraph V) (u v : V) : Finset V :=
+  (((neighboursIn G Finset.univ u \ neighboursIn G Finset.univ v) ∪
+    (neighboursIn G Finset.univ v \ neighboursIn G Finset.univ u)).erase u).erase v
+
+@[simp] theorem mem_outsideNeighbourUnion (G : SimpleGraph V) (u v z : V) :
+    z ∈ outsideNeighbourUnion G u v ↔
+      z ≠ u ∧ z ≠ v ∧ (G.Adj u z ∨ G.Adj v z) := by
+  classical
+  simp only [outsideNeighbourUnion, Finset.mem_erase, Finset.mem_union,
+    mem_neighboursIn, Finset.mem_univ, true_and]
+  tauto
+
+@[simp] theorem mem_outsideNeighbourDifference (G : SimpleGraph V) (u v z : V) :
+    z ∈ outsideNeighbourDifference G u v ↔ z ≠ u ∧ z ≠ v ∧
+      ((G.Adj u z ∧ ¬ G.Adj v z) ∨ (G.Adj v z ∧ ¬ G.Adj u z)) := by
+  classical
+  simp only [outsideNeighbourDifference, Finset.mem_erase, Finset.mem_union,
+    Finset.mem_sdiff, mem_neighboursIn, Finset.mem_univ, true_and]
+  tauto
+
+/-- In a connected graph on at least three vertices every pair has an
+outside neighbour. We prove this by closure under the adjacency relation
+and reachability, rather than assuming a bound on the degrees. -/
+theorem outsideNeighbourUnion_nonempty (G : SimpleGraph V) (hG : G.Connected)
+    (hn : 3 ≤ Fintype.card V) {u v : V} (huv : u ≠ v) :
+    (outsideNeighbourUnion G u v).Nonempty := by
+  classical
+  by_contra h
+  have hclosed {a b : V} (ha : a = u ∨ a = v) (hab : G.Adj a b) : b = u ∨ b = v := by
+    by_contra hn'
+    have hb : b ≠ u ∧ b ≠ v := by simpa using hn'
+    have hneigh : G.Adj u b ∨ G.Adj v b := by
+      rcases ha with rfl | rfl
+      · exact Or.inl hab
+      · exact Or.inr hab
+    exact h ⟨b, (mem_outsideNeighbourUnion G u v b).mpr ⟨hb.1,hb.2,hneigh⟩⟩
+  have hreach (z : V) (hz : G.Reachable u z) : z = u ∨ z = v := by
+    rw [SimpleGraph.reachable_iff_reflTransGen] at hz
+    induction hz with
+    | refl => exact Or.inl rfl
+    | tail _ hab ih => exact hclosed ih hab
+  have hpair : ({u,v} : Finset V).card = 2 := by simp [huv]
+  obtain ⟨z,_,hz⟩ := Finset.exists_mem_notMem_of_card_lt_card
+    (s := ({u,v} : Finset V)) (t := Finset.univ) (by simp only [hpair,Finset.card_univ]; omega)
+  have hz' : z = u ∨ z = v := hreach z (hG.preconnected u z)
+  exact hz (by simpa using hz')
+
+/-- If the outside-neighbour union consists of one vertex and the two
+vertices are adjacent, the first vertex has degree at most two. If they
+are not adjacent, both are leaves of the common outside neighbour. -/
+theorem outsideNeighbourUnion_singleton_cases (G : SimpleGraph V)
+    (hG : G.Connected) [Nontrivial V] {u v x : V}
+    (hs : outsideNeighbourUnion G u v = {x}) :
+    (G.Adj u v ∧ (neighboursIn G Finset.univ u).card ≤ 2) ∨
+      (u ∈ leavesAt G x ∧ v ∈ leavesAt G x) := by
+  classical
+  have hu (w : V) (hw : G.Adj u w) : w = v ∨ w = x := by
+    by_cases hv : w = v
+    · exact Or.inl hv
+    have hwu : w ≠ u := fun h => G.loopless.irrefl u (h ▸ hw)
+    have hm : w ∈ outsideNeighbourUnion G u v :=
+      (mem_outsideNeighbourUnion G u v w).mpr ⟨hwu,hv,Or.inl hw⟩
+    exact Or.inr (by simpa [hs] using hm)
+  have hv (w : V) (hw : G.Adj v w) : w = u ∨ w = x := by
+    by_cases hu' : w = u
+    · exact Or.inl hu'
+    have hwv : w ≠ v := fun h => G.loopless.irrefl v (h ▸ hw)
+    have hm : w ∈ outsideNeighbourUnion G u v :=
+      (mem_outsideNeighbourUnion G u v w).mpr ⟨hu',hwv,Or.inr hw⟩
+    exact Or.inr (by simpa [hs] using hm)
+  by_cases hadj : G.Adj u v
+  · left
+    refine ⟨hadj, ?_⟩
+    have hsub : neighboursIn G Finset.univ u ⊆ ({v,x} : Finset V) := by
+      intro w hw
+      simpa using hu w ((mem_neighboursIn G Finset.univ u w).mp hw).2
+    exact (Finset.card_le_card hsub).trans Finset.card_le_two
+  · right
+    have hu' (w : V) (hw : G.Adj u w) : w = x :=
+      (hu w hw).resolve_left (fun he => hadj (he ▸ hw))
+    have hv' (w : V) (hw : G.Adj v w) : w = x :=
+      (hv w hw).resolve_left (fun he => hadj (he ▸ hw).symm)
+    obtain ⟨w,hw⟩ := hG.preconnected.exists_adj_of_nontrivial u
+    obtain ⟨z,hz⟩ := hG.preconnected.exists_adj_of_nontrivial v
+    have hxu : G.Adj x u := by
+      have he := hu' w hw
+      simpa only [he] using hw.symm
+    have hxv : G.Adj x v := by
+      have he := hv' z hz
+      simpa only [he] using hz.symm
+    exact ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,hxu,hu'⟩,
+      Finset.mem_filter.mpr ⟨Finset.mem_univ _,hxv,hv'⟩⟩
+
+/-- Failure of the first assertion of condition (iii). -/
+def badPairOutside (G : SimpleGraph V) (ξ : V → C) : Prop :=
+  ∃ u v, u ≠ v ∧ ξ u = ξ v ∧
+    ∀ z ∈ outsideNeighbourUnion G u v, ¬ singletonColourAt ξ z
+
+/-- Failure of the second assertion of condition (iii), expressed in
+terms of the outside symmetric difference. -/
+def badPairDifference (G : SimpleGraph V) (ξ : V → C) : Prop :=
+  ∃ u v, u ≠ v ∧ ξ u = ξ v ∧
+    2 ≤ (outsideNeighbourDifference G u v).card ∧
+    ∀ z ∈ outsideNeighbourDifference G u v, ¬ singletonColourAt ξ z
+
+/-- For equal-coloured distinct vertices, agreement of singleton-neighbour
+sets is equivalent to the absence of a singleton in the outside symmetric
+difference. -/
+theorem sameSingletonNeighbours_iff_noSingletonDifference (G : SimpleGraph V)
+    (ξ : V → C) {u v : V} (huv : u ≠ v) (he : ξ u = ξ v) :
+    (∀ z, singletonColourAt ξ z → (G.Adj u z ↔ G.Adj v z)) ↔
+      ∀ z ∈ outsideNeighbourDifference G u v, ¬ singletonColourAt ξ z := by
+  classical
+  constructor
+  · intro h z hz hsing
+    have hd := (mem_outsideNeighbourDifference G u v z).mp hz
+    exact hd.2.2.elim (fun h' => h'.2 ((h z hsing).mp h'.1))
+      (fun h' => h'.2 ((h z hsing).mpr h'.1))
+  · intro h z hsing
+    have hzu : z ≠ u := by
+      intro hz
+      subst z
+      exact huv.symm (hsing v he.symm)
+    have hzv : z ≠ v := by
+      intro hz
+      subst z
+      exact huv (hsing u he)
+    constructor
+    · intro hu
+      by_contra hv
+      exact h z ((mem_outsideNeighbourDifference G u v z).mpr
+        ⟨hzu,hzv,Or.inl ⟨hu,hv⟩⟩) hsing
+    · intro hv
+      by_contra hu
+      exact h z ((mem_outsideNeighbourDifference G u v z).mpr
+        ⟨hzu,hzv,Or.inr ⟨hv,hu⟩⟩) hsing
+
+theorem colouringProbability_badPairDifference_le (G : SimpleGraph V) :
+    colouringProbability {ξ : V → C | badPairDifference G ξ} ≤
+      (Fintype.card V : ℚ) ^ 2 / (Fintype.card C : ℚ) ^ 2 +
+        (Fintype.card V : ℚ) ^ 4 / (Fintype.card C : ℚ) ^ 3 :=
+  colouringProbability_badWitnessSets_le (fun q => outsideNeighbourDifference G q.1 q.2)
+    (fun q z hz => ⟨((mem_outsideNeighbourDifference G q.1 q.2 z).mp hz).1,
+      ((mem_outsideNeighbourDifference G q.1 q.2 z).mp hz).2.1⟩)
+
+theorem colouringProbability_union_real_le (A B : Set (V → C)) :
+    (colouringProbability (A ∪ B) : ℝ) ≤
+      (colouringProbability A : ℝ) + (colouringProbability B : ℝ) := by
+  exact_mod_cast colouringProbability_union_le A B
+
+/-- The full first assertion of condition (iii), including the case of
+one outside neighbour. -/
+theorem colouringProbability_badPairOutside_le (G : SimpleGraph V)
+    (hG : G.Connected) [Nontrivial V] (hn : 3 ≤ Fintype.card V) :
+    (colouringProbability {ξ : V → C | badPairOutside G ξ} : ℝ) ≤
+      (Fintype.card V : ℝ) ^ 2 / (Fintype.card C : ℝ) ^ 2 +
+        (Fintype.card V : ℝ) ^ 4 / (Fintype.card C : ℝ) ^ 3 +
+        2 * (Fintype.card V : ℝ) / (Fintype.card C : ℝ) +
+        (Fintype.card V : ℝ) ^ 2 / (Fintype.card C : ℝ) ^ (3 / 2 : ℝ) := by
+  classical
+  let A : Set (V → C) := {ξ | ∃ u v, u ≠ v ∧ ξ u = ξ v ∧
+    2 ≤ (outsideNeighbourUnion G u v).card ∧
+    ∀ z ∈ outsideNeighbourUnion G u v, ¬ singletonColourAt ξ z}
+  let B : Set (V → C) := {ξ | ∃ u v, G.Adj u v ∧
+    (neighboursIn G Finset.univ u).card ≤ 2 ∧ ξ u = ξ v}
+  let D : Set (V → C) := {ξ | ∃ x, badCommonNeighbour (leavesAt G x) x ξ}
+  have hsub : {ξ : V → C | badPairOutside G ξ} ⊆ (A ∪ B) ∪ D := by
+    intro ξ h
+    obtain ⟨u,v,huv,he,hbad⟩ := h
+    by_cases hlarge : 2 ≤ (outsideNeighbourUnion G u v).card
+    · exact Or.inl (Or.inl ⟨u,v,huv,he,hlarge,hbad⟩)
+    have hpos := (outsideNeighbourUnion_nonempty G hG hn huv).card_pos
+    have hc : (outsideNeighbourUnion G u v).card = 1 := by omega
+    obtain ⟨x,hx⟩ := Finset.card_eq_one.mp hc
+    have hns : ¬ singletonColourAt ξ x := hbad x (by simp [hx])
+    rcases outsideNeighbourUnion_singleton_cases G hG hx with h | h
+    · exact Or.inl (Or.inr ⟨u,v,h.1,h.2,he⟩)
+    · exact Or.inr ⟨x,hns,u,h.1,v,h.2,huv,he⟩
+  have hA : (colouringProbability A : ℝ) ≤
+      (Fintype.card V : ℝ) ^ 2 / (Fintype.card C : ℝ) ^ 2 +
+        (Fintype.card V : ℝ) ^ 4 / (Fintype.card C : ℝ) ^ 3 := by
+    have h := colouringProbability_badWitnessSets_le
+      (C := C) (fun q : V × V => outsideNeighbourUnion G q.1 q.2)
+      (fun q z hz => ⟨((mem_outsideNeighbourUnion G q.1 q.2 z).mp hz).1,
+        ((mem_outsideNeighbourUnion G q.1 q.2 z).mp hz).2.1⟩)
+    change colouringProbability A ≤ _ at h
+    exact_mod_cast h
+  have hB : (colouringProbability B : ℝ) ≤
+      2 * (Fintype.card V : ℝ) / (Fintype.card C : ℝ) := by
+    have h := colouringProbability_lowDegreeEdge_le (C := C) G
+    change colouringProbability B ≤ _ at h
+    exact_mod_cast h
+  have hD : (colouringProbability D : ℝ) ≤
+      (Fintype.card V : ℝ) ^ 2 / (Fintype.card C : ℝ) ^ (3 / 2 : ℝ) :=
+    colouringProbability_badLeafCollision_le G
+  have h := colouringProbability_mono_event hsub
+  have h' : (colouringProbability {ξ : V → C | badPairOutside G ξ} : ℝ) ≤
+      (colouringProbability ((A ∪ B) ∪ D) : ℝ) := by exact_mod_cast h
+  linarith only [h', colouringProbability_union_real_le (A ∪ B) D,
+    colouringProbability_union_real_le A B, hA,hB,hD]
+
+/-- The failure of any of the four reconstruction conditions of Lemma 2.1. -/
+def badReconstructionColouring (G : SimpleGraph V) (ξ : V → C) : Prop :=
+  (∃ a, 4 ≤ (colourClass ξ a).card) ∨
+  (¬ ∃ u v, G.Adj u v ∧ singletonColourAt ξ u ∧ singletonColourAt ξ v) ∨
+  (∃ v, ¬ hasUniqueColourIn (neighboursIn G Finset.univ v) ξ) ∨
+  badPairOutside G ξ ∨ badPairDifference G ξ ∨
+  (∃ T ∈ (Finset.univ : Finset V).powersetCard 3, badTripleNoOutside G T ξ) ∨
+  (∃ T ∈ (Finset.univ : Finset V).powersetCard 3, badTripleWitness G T ξ)
+
+/-- Quantitative version of Lemma 2.1, with an explicit universal constant.
+All seven constituent events are included, in particular the two
+assertions of (iii) and both assertions of (iv). -/
+theorem colouringProbability_badReconstructionColouring_le
+    (G : SimpleGraph V) (hG : G.Connected) [Nontrivial V] (hn : 3 ≤ Fintype.card V) :
+    (colouringProbability {ξ : V → C | badReconstructionColouring G ξ} : ℝ) ≤
+      12 * ((Fintype.card V : ℝ) / (Fintype.card C : ℝ) +
+        (Fintype.card V : ℝ) ^ 2 / (Fintype.card C : ℝ) ^ (3 / 2 : ℝ) +
+        (Fintype.card V : ℝ) ^ 4 / (Fintype.card C : ℝ) ^ 3) := by
+  classical
+  let A : Set (V → C) := {ξ | ∃ a, 4 ≤ (colourClass ξ a).card}
+  let B : Set (V → C) := {ξ | ¬ ∃ u v, G.Adj u v ∧ singletonColourAt ξ u ∧ singletonColourAt ξ v}
+  let D : Set (V → C) := {ξ | ∃ v, ¬ hasUniqueColourIn (neighboursIn G Finset.univ v) ξ}
+  let E : Set (V → C) := {ξ | badPairOutside G ξ}
+  let F : Set (V → C) := {ξ | badPairDifference G ξ}
+  let H : Set (V → C) := {ξ | ∃ T ∈ (Finset.univ : Finset V).powersetCard 3,
+    badTripleNoOutside G T ξ}
+  let J : Set (V → C) := {ξ | ∃ T ∈ (Finset.univ : Finset V).powersetCard 3,
+    badTripleWitness G T ξ}
+  let n : ℝ := Fintype.card V
+  let m : ℝ := Fintype.card C
+  have hA : (colouringProbability A : ℝ) ≤ n ^ 4 / m ^ 3 := by
+    have h := colouringProbability_exists_colourClass_card_ge_four_le (V := V) (C := C)
+    have h' : (colouringProbability A : ℝ) ≤ ((Fintype.card V).choose 4 : ℝ) / m ^ 3 := by
+      change colouringProbability A ≤ _ at h
+      exact_mod_cast h
+    exact h'.trans (div_le_div_of_nonneg_right
+      (by dsimp [n]; exact_mod_cast Nat.choose_le_pow (Fintype.card V) 4) (by positivity))
+  have hB : (colouringProbability B : ℝ) ≤ 2 * n / m := by
+    have h := colouringProbability_noSingletonEdge_le (C := C) G hG
+    change colouringProbability B ≤ _ at h
+    exact_mod_cast h
+  have hD : (colouringProbability D : ℝ) ≤ n / m + 3 * n ^ 2 / m ^ 2 + n ^ 4 / m ^ 3 := by
+    have h := colouringProbability_exists_noUniqueNeighbourColour_le (C := C) G hG
+    change colouringProbability D ≤ _ at h
+    exact_mod_cast h
+  have hE : (colouringProbability E : ℝ) ≤
+      n ^ 2 / m ^ 2 + n ^ 4 / m ^ 3 + 2 * n / m + n ^ 2 / m ^ (3 / 2 : ℝ) :=
+    colouringProbability_badPairOutside_le G hG hn
+  have hF : (colouringProbability F : ℝ) ≤ n ^ 2 / m ^ 2 + n ^ 4 / m ^ 3 := by
+    have h := colouringProbability_badPairDifference_le (C := C) G
+    change colouringProbability F ≤ _ at h
+    exact_mod_cast h
+  have hH : (colouringProbability H : ℝ) ≤ n ^ 2 / m ^ 2 := by
+    have h := colouringProbability_exists_badTripleNoOutside_le (C := C) G hG
+    change colouringProbability H ≤ _ at h
+    exact_mod_cast h
+  have hJ : (colouringProbability J : ℝ) ≤ 8 * n ^ 4 / m ^ 3 := by
+    have h := colouringProbability_exists_badTripleWitness_le (C := C) G
+    have h' : (colouringProbability J : ℝ) ≤ 8 * ((Fintype.card V).choose 3 : ℝ) *
+        n / m ^ 3 := by
+      change colouringProbability J ≤ _ at h
+      exact_mod_cast h
+    have hc : ((Fintype.card V).choose 3 : ℝ) ≤ n ^ 3 := by
+      dsimp [n]
+      exact_mod_cast Nat.choose_le_pow (Fintype.card V) 3
+    have hn' : 0 ≤ n := by positivity
+    apply h'.trans
+    apply div_le_div_of_nonneg_right _ (by positivity)
+    calc
+      _ ≤ 8 * n ^ 3 * n := mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left hc (by norm_num)) hn'
+      _ = _ := by ring
+  change (colouringProbability (A ∪ (B ∪ (D ∪ (E ∪ (F ∪ (H ∪ J)))))) : ℝ) ≤
+    12 * (n / m + n ^ 2 / m ^ (3 / 2 : ℝ) + n ^ 4 / m ^ 3)
+  have hsum : (colouringProbability (A ∪ (B ∪ (D ∪ (E ∪ (F ∪ (H ∪ J)))))) : ℝ) ≤
+      5 * n / m + 6 * n ^ 2 / m ^ 2 + n ^ 2 / m ^ (3 / 2 : ℝ) + 12 * n ^ 4 / m ^ 3 := by
+    linarith only [hA,hB,hD,hE,hF,hH,hJ,
+      colouringProbability_union_real_le A (B ∪ (D ∪ (E ∪ (F ∪ (H ∪ J))))),
+      colouringProbability_union_real_le B (D ∪ (E ∪ (F ∪ (H ∪ J)))),
+      colouringProbability_union_real_le D (E ∪ (F ∪ (H ∪ J))),
+      colouringProbability_union_real_le E (F ∪ (H ∪ J)),
+      colouringProbability_union_real_le F (H ∪ J),
+      colouringProbability_union_real_le H J]
+  have hm : 1 ≤ m := by dsimp [m]; exact_mod_cast Fintype.card_pos
+  have hpow : m ^ (3 / 2 : ℝ) ≤ m ^ 2 := by
+    rw [← Real.rpow_natCast _ 2]
+    exact Real.rpow_le_rpow_of_exponent_le hm (by norm_num)
+  have hratio : n ^ 2 / m ^ 2 ≤ n ^ 2 / m ^ (3 / 2 : ℝ) :=
+    div_le_div_of_nonneg_left (sq_nonneg _) (Real.rpow_pos_of_pos (by linarith) _) hpow
+  have hr1 : 0 ≤ n / m := by positivity
+  have hr2 : 0 ≤ n ^ 2 / m ^ (3 / 2 : ℝ) := by positivity
+  linarith only [hsum,hratio,hr1,hr2]
 
 end GraphReconstruction
