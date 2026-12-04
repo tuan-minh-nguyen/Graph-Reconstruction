@@ -208,9 +208,11 @@ theorem tendsto_stationaryVertexMass_of_residual (G : RootedGraph n)
     obtain ⟨K,hK⟩ := Metric.tendsto_atTop.mp (hres v) ε hε
     refine ⟨K,fun N hN => ?_⟩
     rw [Real.dist_eq,sub_zero,abs_mul,abs_of_nonneg (hf N v).1]
-    exact (by simpa using mul_le_mul_of_nonneg_right (hf N v).2
-      (abs_nonneg (stationarityResidual G (p N) v))).trans_lt
-      (by simpa [Real.dist_eq] using hK N hN)
+    have hm : f N v * |stationarityResidual G (p N) v| ≤
+        |stationarityResidual G (p N) v| := by
+      simpa only [one_mul] using mul_le_mul_of_nonneg_right (hf N v).2
+        (abs_nonneg (stationarityResidual G (p N) v))
+    exact hm.trans_lt (by simpa [Real.dist_eq] using hK N hN)
   have henergy : Tendsto (fun N => walkDirichletEnergy G (f N)) atTop (𝓝 0) := by
     have h := (tendsto_finsetSum (Finset.univ : Finset (Fin n))
       (fun v _ => hprod v)).const_mul 2
@@ -335,7 +337,7 @@ theorem empirical_stationarityResidual_eq (G : RootedGraph n) (x : ℕ → Fin n
   unfold empiricalVertexMass
   simp only [historyResidual, nextResidual, one_mul, Finset.sum_sub_distrib]
   have h := empiricalVertexMass_shift x N v
-  rw [← sub_div,← sub_div,← add_div]
+  rw [← sub_div,← add_div]
   congr 1
   linarith only [h]
 
@@ -369,7 +371,10 @@ theorem empiricalVertexMass_ae_tendsto (G : RootedGraph n) :
           (if x N = v then (1:ℝ) else 0)| ≤ 1 := by
         split_ifs <;> norm_num
       have hh := mul_le_mul_of_nonneg_right hbound (abs_nonneg ((N:ℝ)⁻¹))
-      exact (by simpa using hh).trans_lt (by simpa [Real.dist_eq] using hK N hN)
+      have hbound' : |(if x 0 = v then (1:ℝ) else 0)-
+          (if x N = v then (1:ℝ) else 0)| * |(N:ℝ)⁻¹| ≤ |(N:ℝ)⁻¹| := by
+        simpa only [one_mul] using hh
+      exact hbound'.trans_lt (by simpa [Real.dist_eq] using hK N hN)
     have hh := (hx v).add hend
     simp only [zero_add] at hh
     simpa only [empirical_stationarityResidual_eq] using hh

@@ -108,7 +108,11 @@ theorem integral_history_nextResidual_zero (G : RootedGraph n) (t : ℕ)
     _ = ∑ q : InitialPath (Fin n) t × Fin n,
         initialPathMass G (t+1) (initialAppend q.1 q.2) *
           f (initialAppend q.1 q.2) :=
-      Fintype.sum_equiv (initialSplitEquiv (Fin n) t) _ _ (fun x => by simp)
+      Fintype.sum_equiv (initialSplitEquiv (Fin n) t) _ _ (fun x => by
+        change initialPathMass G (t+1) x * f x =
+          initialPathMass G (t+1) (initialAppend (initialRestrict x) (initialLast x)) *
+            f (initialAppend (initialRestrict x) (initialLast x))
+        rw [initialAppend_restrict_last])
     _ = ∑ y : InitialPath (Fin n) t, (initialPathMass G t y * H y) *
         (∑ w : Fin n, actualTransitionMatrix G (initialLast y) w *
           nextResidual G (initialLast y) v w) := by
@@ -352,11 +356,9 @@ theorem abs_sum_range_sub_le_of_bounded (a : ℕ → ℝ)
   have he : (∑ i ∈ Finset.range N, a i) =
       (∑ i ∈ Finset.range M, a i) +
         (∑ i ∈ Finset.range (N-M), a (M+i)) := by
-    conv_lhs => rw [← Nat.add_sub_of_le hMN, Finset.sum_range_add]
-    congr 1
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [Nat.add_comm]
+    calc
+      _ = ∑ i ∈ Finset.range (M+(N-M)), a i := by rw [Nat.add_sub_of_le hMN]
+      _ = _ := Finset.sum_range_add a M (N-M)
   rw [he, add_sub_cancel_left]
   calc
     _ ≤ ∑ i ∈ Finset.range (N-M), |a (M+i)| := Finset.abs_sum_le_sum_abs _ _
