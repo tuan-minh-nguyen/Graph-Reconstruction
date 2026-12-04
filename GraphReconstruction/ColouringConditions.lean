@@ -122,7 +122,7 @@ theorem colouringProbability_pair_and_match (u v x w : V)
     rw [h u hxu.symm, h v hxv.symm]
   rw [colouringProbability_prescribe_fresh _ x w hxw hi,
     colouringProbability_equal_pair u v huv]
-  ring
+  field_simp [show (Fintype.card C : ℚ) ≠ 0 by positivity] <;> ring
 
 /-- Three prescribed equalities in which x and then y are fresh vertices. -/
 theorem colouringProbability_pair_and_two_matches (u v x y w z : V)
@@ -136,7 +136,7 @@ theorem colouringProbability_pair_and_two_matches (u v x y w z : V)
     rw [h u hyu.symm, h v hyv.symm, h x hyx.symm, h w hyw.symm]
   rw [colouringProbability_prescribe_fresh _ y z hyz hi,
     colouringProbability_pair_and_match u v x w huv hxu hxv hxw]
-  ring
+  field_simp [show (Fintype.card C : ℚ) ≠ 0 by positivity] <;> ring
 
 theorem not_singletonColourAt_iff (ξ : V → C) (x : V) :
     ¬ singletonColourAt ξ x ↔ ∃ w : V, w ≠ x ∧ ξ w = ξ x := by
@@ -271,8 +271,8 @@ theorem colouringProbability_badCommonNeighbour_le (L : Finset V) (x : V)
       intro q hq
       obtain ⟨hqmem, hne⟩ := Finset.mem_filter.mp hq
       obtain ⟨h1, h2⟩ := Finset.mem_product.mp hqmem
-      have hx1 : x ≠ q.1 := fun h => hx (h ▸ h1)
-      have hx2 : x ≠ q.2 := fun h => hx (h ▸ h2)
+      have hx1 : x ≠ q.1 := fun h => hx (h.symm ▸ h1)
+      have hx2 : x ≠ q.2 := fun h => hx (h.symm ▸ h2)
       exact colouringProbability_pair_and_nonsingleton_le q.1 q.2 x hne hx1 hx2
     _ = (I.card : ℚ) * ((Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2) := by
       simp [nsmul_eq_mul]
@@ -390,5 +390,312 @@ theorem colouringProbability_badLeafCollision_le (G : SimpleGraph V) :
       (Fintype.card V : ℝ) ^ 2 / (Fintype.card C : ℝ) ^ (3 / 2 : ℝ) :=
   colouringProbability_exists_badCommonNeighbour_le (leavesAt G)
     (not_mem_leavesAt G) (fun _ _ h => leavesAt_disjoint G h)
+
+
+/-- Three distinct vertices all have nonsingleton colours. If two of
+their colours agree, we use the pair-and-match estimate. Otherwise, the
+three matches may all be chosen outside the three specified vertices. -/
+theorem colouringProbability_three_nonsingletons_le (a b c : V)
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+    colouringProbability {ξ : V → C | ¬ singletonColourAt ξ a ∧
+      ¬ singletonColourAt ξ b ∧ ¬ singletonColourAt ξ c} ≤
+        3 * (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2 +
+          (Fintype.card V : ℚ) ^ 3 / (Fintype.card C : ℚ) ^ 3 := by
+  classical
+  let A : Set (V → C) := {ξ | ξ a = ξ b ∧ ¬ singletonColourAt ξ c}
+  let B : Set (V → C) := {ξ | ξ a = ξ c ∧ ¬ singletonColourAt ξ b}
+  let D : Set (V → C) := {ξ | ξ b = ξ c ∧ ¬ singletonColourAt ξ a}
+  let I : Finset (V × V × V) := Finset.univ.filter (fun q =>
+    q.1 ∉ ({a,b,c} : Finset V) ∧ q.2.1 ∉ ({a,b,c} : Finset V) ∧
+      q.2.2 ∉ ({a,b,c} : Finset V))
+  let E : V × V × V → Set (V → C) := fun q =>
+    {ξ | (ξ a = ξ q.1 ∧ ξ b = ξ q.2.1) ∧ ξ c = ξ q.2.2}
+  let F : Set (V → C) := {ξ | ∃ q ∈ I, ξ ∈ E q}
+  have hsub : {ξ : V → C | ¬ singletonColourAt ξ a ∧
+      ¬ singletonColourAt ξ b ∧ ¬ singletonColourAt ξ c} ⊆ ((A ∪ B) ∪ D) ∪ F := by
+    intro ξ h
+    obtain ⟨ha, hb, hc⟩ := h
+    by_cases h1 : ξ a = ξ b
+    · exact Or.inl (Or.inl (Or.inl ⟨h1, hc⟩))
+    by_cases h2 : ξ a = ξ c
+    · exact Or.inl (Or.inl (Or.inr ⟨h2, hb⟩))
+    by_cases h3 : ξ b = ξ c
+    · exact Or.inl (Or.inr ⟨h3, ha⟩)
+    obtain ⟨x, hxa, hx⟩ := (not_singletonColourAt_iff ξ a).mp ha
+    obtain ⟨y, hyb, hy⟩ := (not_singletonColourAt_iff ξ b).mp hb
+    obtain ⟨z, hzc, hz⟩ := (not_singletonColourAt_iff ξ c).mp hc
+    have hxb : x ≠ b := fun h => h1 (h ▸ hx).symm
+    have hxc : x ≠ c := fun h => h2 (h ▸ hx).symm
+    have hya : y ≠ a := fun h => h1 (h ▸ hy)
+    have hyc : y ≠ c := fun h => h3 (h ▸ hy).symm
+    have hza : z ≠ a := fun h => h2 (h ▸ hz)
+    have hzb : z ≠ b := fun h => h3 (h ▸ hz)
+    exact Or.inr ⟨(x,y,z), by simp [I, hxa, hxb, hxc, hya, hyb, hyc, hza, hzb, hzc],
+      ⟨hx.symm, hy.symm⟩, hz.symm⟩
+  have hA := colouringProbability_pair_and_nonsingleton_le a b c hab hac.symm hbc.symm
+  have hB := colouringProbability_pair_and_nonsingleton_le a c b hac hab.symm hbc
+  have hD := colouringProbability_pair_and_nonsingleton_le b c a hbc hab hac
+  have hF : colouringProbability F ≤ (Fintype.card V : ℚ) ^ 3 /
+      (Fintype.card C : ℚ) ^ 3 := by
+    calc
+      _ ≤ ∑ q ∈ I, colouringProbability (E q) := colouringProbability_biUnion_le I E
+      _ = ∑ _q ∈ I, 1 / (Fintype.card C : ℚ) ^ 3 := by
+        apply Finset.sum_congr rfl
+        intro q hq
+        obtain ⟨hx, hy, hz⟩ := (Finset.mem_filter.mp hq).2
+        have hx' : q.1 ≠ a ∧ q.1 ≠ b ∧ q.1 ≠ c := by simpa using hx
+        have hy' : q.2.1 ≠ a ∧ q.2.1 ≠ b ∧ q.2.1 ≠ c := by simpa using hy
+        have hz' : q.2.2 ≠ a ∧ q.2.2 ≠ b ∧ q.2.2 ≠ c := by simpa using hz
+        exact colouringProbability_pair_and_two_matches a q.1 b c q.2.1 q.2.2
+          hx'.1.symm hab.symm hx'.2.1.symm hy'.2.1.symm hac.symm hx'.2.2.symm
+          hbc.symm hy'.2.2.symm hz'.2.2.symm
+      _ = (I.card : ℚ) / (Fintype.card C : ℚ) ^ 3 := by simp [div_eq_mul_inv]
+      _ ≤ _ := by
+        apply div_le_div_of_nonneg_right _ (by positivity)
+        have h := I.card_le_univ
+        simp only [Fintype.card_prod] at h
+        exact_mod_cast (show I.card ≤ (Fintype.card V) ^ 3 by simpa [pow_succ, mul_assoc] using h)
+  have hAB : colouringProbability (A ∪ B) ≤
+      2 * (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2 := by
+    have h := colouringProbability_union_le A B
+    change colouringProbability A ≤ _ at hA
+    change colouringProbability B ≤ _ at hB
+    linarith
+  have hABD : colouringProbability ((A ∪ B) ∪ D) ≤
+      3 * (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2 := by
+    have h := colouringProbability_union_le (A ∪ B) D
+    change colouringProbability D ≤ _ at hD
+    linarith
+  exact (colouringProbability_mono_event hsub).trans
+    ((colouringProbability_union_le ((A ∪ B) ∪ D) F).trans (add_le_add hABD hF))
+
+/-- A colour occurs at exactly one vertex of the prescribed set. -/
+def hasUniqueColourIn (N : Finset V) (ξ : V → C) : Prop :=
+  ∃ w ∈ N, ∀ z ∈ N, ξ z = ξ w → z = w
+
+/-- The local estimate in condition (ii), including degrees one and two. -/
+theorem colouringProbability_noUniqueColour_le (N : Finset V) (hN : N.Nonempty) :
+    colouringProbability {ξ : V → C | ¬ hasUniqueColourIn N ξ} ≤
+      1 / (Fintype.card C : ℚ) +
+        3 * (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2 +
+        (Fintype.card V : ℚ) ^ 3 / (Fintype.card C : ℚ) ^ 3 := by
+  classical
+  have hn := Finset.card_pos.mpr hN
+  by_cases h1 : N.card = 1
+  · obtain ⟨w, he⟩ := Finset.card_eq_one.mp h1
+    have hempty : {ξ : V → C | ¬ hasUniqueColourIn N ξ} = ∅ := by
+      ext ξ
+      simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false]
+      have h : hasUniqueColourIn N ξ := by
+        refine ⟨w, by simp [he], ?_⟩
+        intro z hz _
+        simpa [he] using hz
+      simp [h]
+    rw [hempty]
+    simp only [colouringProbability, Nat.card_of_isEmpty, Nat.cast_zero, zero_div]
+    positivity
+  by_cases h2 : N.card = 2
+  · obtain ⟨u,v,huv,he⟩ := Finset.card_eq_two.mp h2
+    have hsub : {ξ : V → C | ¬ hasUniqueColourIn N ξ} ⊆ {ξ | ξ u = ξ v} := by
+      intro ξ h
+      by_contra heq
+      apply h
+      refine ⟨u, by simp [he], ?_⟩
+      intro z hz hz'
+      simp only [he, Finset.mem_insert, Finset.mem_singleton] at hz
+      rcases hz with rfl | rfl
+      · rfl
+      · exact (heq hz'.symm).elim
+    calc
+      _ ≤ colouringProbability {ξ : V → C | ξ u = ξ v} :=
+        colouringProbability_mono_event hsub
+      _ = 1 / (Fintype.card C : ℚ) := colouringProbability_equal_pair u v huv
+      _ ≤ _ := by
+        have hA : 0 ≤ 3 * (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2 := by positivity
+        have hB : 0 ≤ (Fintype.card V : ℚ) ^ 3 / (Fintype.card C : ℚ) ^ 3 := by positivity
+        linarith
+  · obtain ⟨T,hT,hc⟩ := Finset.exists_subset_card_eq (s := N) (n := 3) (by omega)
+    obtain ⟨a,b,c,hab,hac,hbc,he⟩ := Finset.card_eq_three.mp hc
+    have ha : a ∈ N := hT (by simp [he])
+    have hb : b ∈ N := hT (by simp [he])
+    have hc' : c ∈ N := hT (by simp [he])
+    have hsub : {ξ : V → C | ¬ hasUniqueColourIn N ξ} ⊆
+        {ξ | ¬ singletonColourAt ξ a ∧ ¬ singletonColourAt ξ b ∧
+          ¬ singletonColourAt ξ c} := by
+      intro ξ h
+      have hnonsingleton (w : V) (hw : w ∈ N) : ¬ singletonColourAt ξ w := by
+        intro hs
+        exact h ⟨w, hw, fun z _ hz => hs z hz⟩
+      exact ⟨hnonsingleton a ha, hnonsingleton b hb, hnonsingleton c hc'⟩
+    calc
+      _ ≤ _ := colouringProbability_mono_event hsub
+      _ ≤ 3 * (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2 +
+          (Fintype.card V : ℚ) ^ 3 / (Fintype.card C : ℚ) ^ 3 :=
+        colouringProbability_three_nonsingletons_le a b c hab hac hbc
+      _ ≤ _ := by
+        have h : 0 ≤ 1 / (Fintype.card C : ℚ) := by positivity
+        linarith
+
+/-- Union over vertices of the failures of the second assertion of (ii). -/
+theorem colouringProbability_exists_noUniqueNeighbourColour_le
+    (G : SimpleGraph V) (hG : G.Connected) [Nontrivial V] :
+    colouringProbability {ξ : V → C | ∃ v, ¬ hasUniqueColourIn
+      (neighboursIn G Finset.univ v) ξ} ≤
+      (Fintype.card V : ℚ) / (Fintype.card C : ℚ) +
+        3 * (Fintype.card V : ℚ) ^ 2 / (Fintype.card C : ℚ) ^ 2 +
+        (Fintype.card V : ℚ) ^ 4 / (Fintype.card C : ℚ) ^ 3 := by
+  classical
+  let E : V → Set (V → C) := fun v =>
+    {ξ | ¬ hasUniqueColourIn (neighboursIn G Finset.univ v) ξ}
+  have hu : colouringProbability {ξ : V → C | ∃ v, ¬ hasUniqueColourIn
+      (neighboursIn G Finset.univ v) ξ} ≤ ∑ v, colouringProbability (E v) := by
+    simpa [E] using colouringProbability_biUnion_le (Finset.univ : Finset V) E
+  calc
+    _ ≤ _ := hu
+    _ ≤ ∑ _v : V, (1 / (Fintype.card C : ℚ) +
+        3 * (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 2 +
+        (Fintype.card V : ℚ) ^ 3 / (Fintype.card C : ℚ) ^ 3) := by
+      apply Finset.sum_le_sum
+      intro v _
+      obtain ⟨w,hw⟩ := hG.preconnected.exists_adj_of_nontrivial v
+      exact colouringProbability_noUniqueColour_le _
+        ⟨w, (mem_neighboursIn G Finset.univ v w).mpr ⟨Finset.mem_univ _,hw⟩⟩
+    _ = _ := by
+      simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      ring
+
+/-- The first assertion of (ii): a fixed edge suffices for the estimate. -/
+theorem colouringProbability_noSingletonEdge_le
+    (G : SimpleGraph V) (hG : G.Connected) [Nontrivial V] :
+    colouringProbability {ξ : V → C | ¬ ∃ u v, G.Adj u v ∧
+      singletonColourAt ξ u ∧ singletonColourAt ξ v} ≤
+        2 * (Fintype.card V : ℚ) / (Fintype.card C : ℚ) := by
+  classical
+  obtain ⟨u⟩ := (show Nonempty V from hG.nonempty)
+  obtain ⟨v,hv⟩ := hG.preconnected.exists_adj_of_nontrivial u
+  let A : Set (V → C) := {ξ | ¬ singletonColourAt ξ u}
+  let B : Set (V → C) := {ξ | ¬ singletonColourAt ξ v}
+  have hsub : {ξ : V → C | ¬ ∃ u v, G.Adj u v ∧
+      singletonColourAt ξ u ∧ singletonColourAt ξ v} ⊆ A ∪ B := by
+    intro ξ h
+    by_cases hu : singletonColourAt ξ u
+    · exact Or.inr (fun hv' => h ⟨u,v,hv,hu,hv'⟩)
+    · exact Or.inl hu
+  calc
+    _ ≤ colouringProbability (A ∪ B) := colouringProbability_mono_event hsub
+    _ ≤ colouringProbability A + colouringProbability B := colouringProbability_union_le A B
+    _ ≤ (Fintype.card V : ℚ) / (Fintype.card C : ℚ) +
+        (Fintype.card V : ℚ) / (Fintype.card C : ℚ) :=
+      add_le_add (colouringProbability_nonsingletonAt_le u)
+        (colouringProbability_nonsingletonAt_le v)
+    _ = _ := by ring
+
+/-- The large-witness-set estimate in condition (iii), valid both for the
+union of the outside neighbour sets and for their symmetric difference. -/
+theorem colouringProbability_badWitnessSets_le
+    (F : V × V → Finset V)
+    (hout : ∀ q z, z ∈ F q → z ≠ q.1 ∧ z ≠ q.2) :
+    colouringProbability {ξ : V → C | ∃ u v, u ≠ v ∧ ξ u = ξ v ∧
+      2 ≤ (F (u,v)).card ∧ ∀ z ∈ F (u,v), ¬ singletonColourAt ξ z} ≤
+        (Fintype.card V : ℚ) ^ 2 / (Fintype.card C : ℚ) ^ 2 +
+        (Fintype.card V : ℚ) ^ 4 / (Fintype.card C : ℚ) ^ 3 := by
+  classical
+  let I : Finset (V × V) := Finset.univ.filter
+    (fun q => q.1 ≠ q.2 ∧ 2 ≤ (F q).card)
+  have hex (q : V × V) (hq : q ∈ I) :
+      ∃ p : V × V, p.1 ∈ F q ∧ p.2 ∈ F q ∧ p.1 ≠ p.2 := by
+    obtain ⟨T,hT,hc⟩ := Finset.exists_subset_card_eq ((Finset.mem_filter.mp hq).2.2)
+    obtain ⟨x,y,hxy,he⟩ := Finset.card_eq_two.mp hc
+    exact ⟨(x,y), hT (by simp [he]), hT (by simp [he]), hxy⟩
+  let pick : V × V → V × V := fun q =>
+    if h : q ∈ I then Classical.choose (hex q h) else q
+  have hpick (q : V × V) (hq : q ∈ I) :
+      (pick q).1 ∈ F q ∧ (pick q).2 ∈ F q ∧ (pick q).1 ≠ (pick q).2 := by
+    dsimp only [pick]
+    rw [dif_pos hq]
+    exact Classical.choose_spec (hex q hq)
+  let E : V × V → Set (V → C) := fun q =>
+    {ξ | ξ q.1 = ξ q.2 ∧ ¬ singletonColourAt ξ (pick q).1 ∧
+      ¬ singletonColourAt ξ (pick q).2}
+  have hsub : {ξ : V → C | ∃ u v, u ≠ v ∧ ξ u = ξ v ∧
+      2 ≤ (F (u,v)).card ∧ ∀ z ∈ F (u,v), ¬ singletonColourAt ξ z} ⊆
+        {ξ : V → C | ∃ q ∈ I, ξ ∈ E q} := by
+    intro ξ h
+    obtain ⟨u,v,huv,he,hcard,hbad⟩ := h
+    have hq : (u,v) ∈ I := by simp [I, huv, hcard]
+    have hp := hpick (u,v) hq
+    exact ⟨(u,v),hq,he,hbad _ hp.1,hbad _ hp.2.1⟩
+  calc
+    _ ≤ colouringProbability {ξ : V → C | ∃ q ∈ I, ξ ∈ E q} :=
+      colouringProbability_mono_event hsub
+    _ ≤ ∑ q ∈ I, colouringProbability (E q) := colouringProbability_biUnion_le I E
+    _ ≤ ∑ _q ∈ I, (1 / (Fintype.card C : ℚ) ^ 2 +
+        (Fintype.card V : ℚ) ^ 2 / (Fintype.card C : ℚ) ^ 3) := by
+      apply Finset.sum_le_sum
+      intro q hq
+      have hp := hpick q hq
+      have hx := hout q _ hp.1
+      have hy := hout q _ hp.2.1
+      exact colouringProbability_pair_and_two_nonsingletons_le q.1 q.2
+        (pick q).1 (pick q).2 (Finset.mem_filter.mp hq).2.1
+        hx.1 hx.2 hy.1 hy.2 hp.2.2
+    _ = (I.card : ℚ) * (1 / (Fintype.card C : ℚ) ^ 2 +
+        (Fintype.card V : ℚ) ^ 2 / (Fintype.card C : ℚ) ^ 3) := by
+      simp [nsmul_eq_mul]
+    _ ≤ _ := by
+      have hc := I.card_le_univ
+      simp only [Fintype.card_prod] at hc
+      have hc' : (I.card : ℚ) ≤ (Fintype.card V : ℚ) ^ 2 := by
+        exact_mod_cast (show I.card ≤ (Fintype.card V) ^ 2 by simpa [pow_two] using hc)
+      calc
+        _ ≤ (Fintype.card V : ℚ) ^ 2 * (1 / (Fintype.card C : ℚ) ^ 2 +
+            (Fintype.card V : ℚ) ^ 2 / (Fintype.card C : ℚ) ^ 3) :=
+          mul_le_mul_of_nonneg_right hc' (by positivity)
+        _ = _ := by ring
+
+/-- A monochromatic edge incident to a vertex of degree at most two.
+We sum over the at most two neighbours of each such vertex. -/
+theorem colouringProbability_lowDegreeEdge_le (G : SimpleGraph V) :
+    colouringProbability {ξ : V → C | ∃ u v, G.Adj u v ∧
+      (neighboursIn G Finset.univ u).card ≤ 2 ∧ ξ u = ξ v} ≤
+        2 * (Fintype.card V : ℚ) / (Fintype.card C : ℚ) := by
+  classical
+  let I := (Finset.univ : Finset V).filter
+    (fun u => (neighboursIn G Finset.univ u).card ≤ 2)
+  let E : V → Set (V → C) := fun u =>
+    {ξ | ∃ v ∈ neighboursIn G Finset.univ u, ξ u = ξ v}
+  have hsub : {ξ : V → C | ∃ u v, G.Adj u v ∧
+      (neighboursIn G Finset.univ u).card ≤ 2 ∧ ξ u = ξ v} ⊆
+      {ξ : V → C | ∃ u ∈ I, ξ ∈ E u} := by
+    intro ξ h
+    obtain ⟨u,v,hav,hc,he⟩ := h
+    exact ⟨u,by simp [I,hc],v,(mem_neighboursIn G Finset.univ u v).mpr
+      ⟨Finset.mem_univ _,hav⟩,he⟩
+  have hbound (u : V) (hu : u ∈ I) :
+      colouringProbability (E u) ≤ 2 / (Fintype.card C : ℚ) := by
+    calc
+      _ ≤ ∑ v ∈ neighboursIn G Finset.univ u,
+          colouringProbability {ξ : V → C | ξ u = ξ v} :=
+        colouringProbability_biUnion_le _ _
+      _ = ∑ _v ∈ neighboursIn G Finset.univ u, 1 / (Fintype.card C : ℚ) := by
+        apply Finset.sum_congr rfl
+        intro v hv
+        have ha := (mem_neighboursIn G Finset.univ u v).mp hv |>.2
+        exact colouringProbability_equal_pair u v (fun h => G.loopless.irrefl u (h.symm ▸ ha))
+      _ = ((neighboursIn G Finset.univ u).card : ℚ) / (Fintype.card C : ℚ) := by
+        simp [div_eq_mul_inv]
+      _ ≤ _ := div_le_div_of_nonneg_right
+        (by exact_mod_cast (Finset.mem_filter.mp hu).2) (by positivity)
+  calc
+    _ ≤ colouringProbability {ξ : V → C | ∃ u ∈ I, ξ ∈ E u} :=
+      colouringProbability_mono_event hsub
+    _ ≤ ∑ u ∈ I, colouringProbability (E u) := colouringProbability_biUnion_le I E
+    _ ≤ ∑ _u ∈ I, 2 / (Fintype.card C : ℚ) := Finset.sum_le_sum hbound
+    _ = (I.card : ℚ) * (2 / (Fintype.card C : ℚ)) := by simp [nsmul_eq_mul]
+    _ ≤ _ := by
+      calc
+        _ ≤ (Fintype.card V : ℚ) * (2 / (Fintype.card C : ℚ)) :=
+          mul_le_mul_of_nonneg_right (Nat.cast_le.mpr I.card_le_univ) (by positivity)
+        _ = _ := by ring
 
 end GraphReconstruction
