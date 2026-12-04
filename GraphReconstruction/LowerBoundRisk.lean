@@ -15,7 +15,7 @@ from the proof that their biased measures coincide under switching.
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory Function
 open scoped ENNReal BigOperators
 
 namespace GraphReconstruction
@@ -258,5 +258,109 @@ theorem weightedColourRecordMeasure_real (G : RootedGraph n)
     ring
   · intro ξ _
     exact ENNReal.mul_ne_top (weightCoefficient_ne_top w ξ) (measure_ne_top _ _)
+
+
+/-- An event-wise distance bound for consecutive probability laws also bounds
+the distance from the initial law to each member of the family. -/
+theorem abs_sub_le_of_consecutive {L : ℕ} (hL : 0 < L)
+    (p : Fin L → ℝ) {δ : ℝ} (hδ : 0 ≤ δ)
+    (h : ∀ i : ℕ, ∀ hi : i+1 < L,
+      |p ⟨i+1,hi⟩ - p ⟨i,by omega⟩| ≤ δ) (i : Fin L) :
+    |p i - p ⟨0,hL⟩| ≤ (i.val : ℝ) * δ := by
+  have hi (j : ℕ) (hj : j < L) :
+      |p ⟨j,hj⟩ - p ⟨0,hL⟩| ≤ (j : ℝ) * δ := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      have hj' : j < L := by omega
+      calc
+        |p ⟨j+1,hj⟩ - p ⟨0,hL⟩| =
+            |(p ⟨j+1,hj⟩ - p ⟨j,hj'⟩) + (p ⟨j,hj'⟩ - p ⟨0,hL⟩)| := by
+              congr 1
+              ring
+        _ ≤ |p ⟨j+1,hj⟩ - p ⟨j,hj'⟩| + |p ⟨j,hj'⟩ - p ⟨0,hL⟩| := abs_add_le _ _
+        _ ≤ δ + (j : ℝ) * δ := add_le_add (h j hj) (ih hj')
+        _ = _ := by push_cast; ring
+  exact hi i.val i.isLt
+
+/-- The many-graph comparison in Section 3.3. For L distinct graph classes
+whose consecutive observation laws differ by at most δ on every event
+(including independent auxiliary randomness), the minimax error is at
+least 1-1/L-Lδ. -/
+theorem graphReconstructionRisk_ge_of_consecutive
+    {L : ℕ} (hL : 0 < L) (G : Fin L → RootedGraph n)
+    (hinj : Function.Injective (fun i => (G i).graph.isoClass))
+    {δ : ℝ} (hδ : 0 ≤ δ)
+    (hclose : ∀ (N : Type) [MeasurableSpace N] (ν : Measure N) [IsProbabilityMeasure ν]
+      (i : ℕ) (hi : i+1 < L) (A : Set (ColourRecord m × N)), MeasurableSet A →
+        |((colourRecordLaw (G ⟨i+1,hi⟩) m : Measure _).prod ν).real A -
+          ((colourRecordLaw (G ⟨i,by omega⟩) m : Measure _).prod ν).real A| ≤ δ) :
+    1 - 1/(L:ℝ) - (L:ℝ)*δ ≤ graphReconstructionRisk n m := by
+  classical
+  let i₀ : Fin L := ⟨0,hL⟩
+  let r₀ : ReconstructionRule n m :=
+    ReconstructionRule.deterministic (fun _ => (G i₀).graph.isoClass) measurable_const
+  letI : Nonempty (ReconstructionRule n m) := ⟨r₀⟩
+  unfold graphReconstructionRisk minimaxErrorFor
+  refine le_ciInf fun r => ?_
+  let E : Fin L → Set (ColourRecord m × r.Noise) :=
+    fun i => {p | r.run p = (G i).graph.isoClass}
+  let μ : Fin L → Measure (ColourRecord m × r.Noise) :=
+    fun i => (colourRecordLaw (G i) m : Measure _).prod r.noiseLaw
+  let er : RootedGraph n → ℝ :=
+    fun Q => r.errorProbability (colourRecordLaw Q m) Q.graph.isoClass
+  let R : ℝ := ⨆ Q, er Q
+  have hE (i) : MeasurableSet (E i) := r.measurable_run (measurableSet_singleton _)
+  have hdis : Pairwise (Disjoint on E) := by
+    intro i j hij
+    apply Set.disjoint_left.mpr
+    intro p hp hp'
+    exact hij (hinj (hp.symm.trans hp'))
+  have hbdd : BddAbove (Set.range er) :=
+    ⟨1, fun _ ⟨Q,hQ⟩ => hQ ▸ (r.errorProbability_mem_Icc
+      (colourRecordLaw Q m) Q.graph.isoClass).2⟩
+  have hR (i) : er (G i) ≤ R := le_ciSup hbdd _
+  have hsucc (i : Fin L) : 1-R ≤ (μ i).real (E i) := by
+    letI : IsProbabilityMeasure (μ i) := by dsimp [μ]; infer_instance
+    have hc := measureReal_add_measureReal_compl (μ := μ i) (hE i)
+    have he : (μ i).real (E i)ᶜ = er (G i) := rfl
+    rw [he] at hc
+    have hu : (μ i).real Set.univ = 1 := by simp [measureReal_def]
+    rw [hu] at hc
+    linarith only [hc,hR i]
+  have hnear (i : Fin L) : (μ i).real (E i) ≤
+      (μ i₀).real (E i) + (L:ℝ)*δ := by
+    let p : Fin L → ℝ := fun j => (μ j).real (E i)
+    have hc (j : ℕ) (hj : j+1<L) :
+        |p ⟨j+1,hj⟩ - p ⟨j,by omega⟩| ≤ δ :=
+      hclose r.Noise r.noiseLaw j hj (E i) (hE i)
+    have h := (abs_le.mp (abs_sub_le_of_consecutive hL p hδ hc i)).2
+    have hcast : (i.val : ℝ) ≤ (L : ℝ) := by exact_mod_cast i.isLt.le
+    have hle := mul_le_mul_of_nonneg_right hcast hδ
+    change (μ i).real (E i) - (μ i₀).real (E i) ≤ _ at h
+    linarith only [h,hle]
+  letI : IsProbabilityMeasure (μ i₀) := by dsimp [μ]; infer_instance
+  have hsum : (∑ i : Fin L, (μ i₀).real (E i)) ≤ 1 := by
+    rw [← measureReal_iUnion_fintype hdis hE]
+    exact measureReal_le_one
+  have hsum' : (∑ i : Fin L, (μ i).real (E i)) ≤ 1 + (L:ℝ)*((L:ℝ)*δ) := by
+    calc
+      _ ≤ ∑ i : Fin L, ((μ i₀).real (E i)+(L:ℝ)*δ) :=
+        Finset.sum_le_sum (fun i _ => hnear i)
+      _ = (∑ i : Fin L, (μ i₀).real (E i)) + (L:ℝ)*((L:ℝ)*δ) := by
+        simp [Finset.sum_add_distrib,nsmul_eq_mul]
+      _ ≤ _ := add_le_add_right hsum _
+  have hlow : (L:ℝ)*(1-R) ≤ ∑ i : Fin L, (μ i).real (E i) := by
+    calc
+      _ = ∑ _i : Fin L, (1-R) := by simp [nsmul_eq_mul]
+      _ ≤ _ := Finset.sum_le_sum (fun i _ => hsucc i)
+  have hL' : 0 < (L:ℝ) := Nat.cast_pos.mpr hL
+  have hdiv : 1-R ≤ (1+(L:ℝ)*((L:ℝ)*δ))/(L:ℝ) :=
+    (le_div_iff₀ hL').mpr (by simpa [mul_comm] using hlow.trans hsum')
+  have heq : (1+(L:ℝ)*((L:ℝ)*δ))/(L:ℝ) = 1/(L:ℝ)+(L:ℝ)*δ := by
+    field_simp [ne_of_gt hL'] <;> ring
+  rw [heq] at hdiv
+  change 1-1/(L:ℝ)-(L:ℝ)*δ ≤ R
+  linarith only [hdiv]
 
 end GraphReconstruction

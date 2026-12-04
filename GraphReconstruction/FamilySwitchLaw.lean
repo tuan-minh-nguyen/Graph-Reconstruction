@@ -596,4 +596,160 @@ theorem familyBiasedRecordMeasure_eq (k : Fin 4 → ℕ) (t : ℕ)
 
 end BiasedLaws
 
+
+section FiniteLowerBounds
+
+variable {n : ℕ} [Nontrivial (Fin n)] {m : ℕ+}
+
+/-- The common bound for the centered second moments of the two densities. -/
+noncomputable def selectionVarianceBound (m K : ℝ) : ℝ :=
+  6*m/K^2 + 4*m^2/K^3 + m^3/K^4
+
+private theorem familyDensity_variance {k : Fin 4 → ℕ}
+    (e : (Σ i : Fin 4, Fin (k i)) ↪ Fin n)
+    {K : ℝ} (hK : 0 < K) (hk : ∀ i, K ≤ (k i : ℝ)) :
+    finiteMean (fun ξ : VertexColouring n m =>
+      (countDensity (selectionEvent e) (1 / ((m:ℕ):ℝ)^3) ξ-1)^2) ≤
+        selectionVarianceBound (m:ℕ) K := by
+  letI : Nonempty (Fin (m:ℕ)) := ⟨⟨0,m.pos⟩⟩
+  simpa [selectionVarianceBound] using
+    (fourSelection_countDensity_variance_le (C := Fin (m:ℕ)) e hK hk)
+
+/-- The nonasymptotic two-graph lower bound for the actual minimax risk,
+using the explicit graph family and the proved equality of its biased
+observation laws. -/
+theorem graphReconstructionRisk_ge_family (k : Fin 4 → ℕ) (t : ℕ)
+    (h : ∀ i, t+1 ≤ k i)
+    (hsize : ∀ i, t+1 < k i-(t+1))
+    (hn : 6 + ∑ i, k i = n)
+    {K : ℝ} (hK : 0 < K)
+    (hplus : ∀ i, K ≤ ((k i-t : ℕ):ℝ))
+    (hminus : K ≤ ((t+1:ℕ):ℝ)) :
+    1/(4*(1+selectionVarianceBound (m:ℕ) K)) ≤ graphReconstructionRisk n m := by
+  classical
+  let ht : ∀ i, t ≤ k i := fun i => by have := h i; omega
+  have hp (i : Fin 4) : 0 < k i-t := by have := hsize i; omega
+  have hp' (i : Fin 4) : 0 < k i-(t+1) := by have := hsize i; omega
+  have hk (i : Fin 4) : 2 ≤ k i := by have := hsize i; omega
+  let G := familyRootedGraph k t n ht hp hn
+  let H := familyRootedGraph k (t+1) n h hp' hn
+  let E := selectionEvent (C := Fin (m:ℕ)) (familyPlusEmbedding k t n ht hn)
+  let F := selectionEvent (C := Fin (m:ℕ)) (familyMinusEmbedding k (t+1) n h hn)
+  let p : ℝ := 1/((m:ℕ):ℝ)^3
+  let w := countDensity E p
+  let z := countDensity F p
+  have hw : ∀ ξ, 0 ≤ w ξ := countDensity_nonneg E (by positivity)
+  have hz : ∀ ξ, 0 ≤ z ξ := countDensity_nonneg F (by positivity)
+  have hwmean : finiteMean w = 1 := familyDensity_mean
+    (familyPlusEmbedding k t n ht hn) hp
+  have hzmean : finiteMean z = 1 := familyDensity_mean
+    (familyMinusEmbedding k (t+1) n h hn) (fun _ => by omega)
+  have hne : G.graph.isoClass ≠ H.graph.isoClass :=
+    familyRootedGraph_isoClass_ne k t (t+1) n (by omega) hk hsize ht h hp hp' hn
+  have hvarw : finiteMean (fun ξ => (w ξ-1)^2) ≤ selectionVarianceBound (m:ℕ) K :=
+    familyDensity_variance (familyPlusEmbedding k t n ht hn) hK hplus
+  have hvarz : finiteMean (fun ξ => (z ξ-1)^2) ≤ selectionVarianceBound (m:ℕ) K :=
+    familyDensity_variance (familyMinusEmbedding k (t+1) n h hn) hK (fun _ => hminus)
+  rw [finiteMean_density_centered_sq _ hwmean] at hvarw
+  rw [finiteMean_density_centered_sq _ hzmean] at hvarz
+  have hB : 0 < 1+selectionVarianceBound (m:ℕ) K := by
+    unfold selectionVarianceBound
+    positivity
+  exact minimaxErrorFor_ge_of_equal_weightedRecordMeasures G H hne w z hw hz
+    hwmean hzmean hB (by linarith only [hvarw]) (by linarith only [hvarz])
+    (familyBiasedRecordMeasure_eq (m := m) k t h hp hp' hn)
+
+/-- Consecutive members of the family satisfy the distance bound required
+in the many-graph comparison. -/
+theorem familyRecordEvent_distance_le (k : Fin 4 → ℕ) (t : ℕ)
+    (h : ∀ i, t+1 ≤ k i) (hp : ∀ i, 0 < k i-t)
+    (hp' : ∀ i, 0 < k i-(t+1)) (hn : 6 + ∑ i, k i = n)
+    {K : ℝ} (hK : 0 < K)
+    (hplus : ∀ i, K ≤ ((k i-t:ℕ):ℝ))
+    (hminus : K ≤ ((t+1:ℕ):ℝ))
+    {N : Type*} [MeasurableSpace N] (ν : Measure N) [IsProbabilityMeasure ν]
+    {A : Set (ColourRecord m × N)} (hA : MeasurableSet A) :
+    |((colourRecordLaw (familyRootedGraph k t n
+        (fun i => by have := h i; omega) hp hn) m : Measure _).prod ν).real A -
+      ((colourRecordLaw (familyRootedGraph k (t+1) n h hp' hn) m : Measure _).prod ν).real A|
+        ≤ 2*Real.sqrt (selectionVarianceBound (m:ℕ) K) := by
+  let ht : ∀ i, t ≤ k i := fun i => by have := h i; omega
+  let G := familyRootedGraph k t n ht hp hn
+  let H := familyRootedGraph k (t+1) n h hp' hn
+  let w := familyPlusDensity k t n ht hn m
+  let z := familyMinusDensity k (t+1) n h hn m
+  have hw : ∀ ξ, 0 ≤ w ξ := countDensity_nonneg _ (by positivity)
+  have hz : ∀ ξ, 0 ≤ z ξ := countDensity_nonneg _ (by positivity)
+  have heq : weightedColourRecordMeasure G w = weightedColourRecordMeasure H z :=
+    familyBiasedRecordMeasure_eq (m := m) k t h hp hp' hn
+  have h₁ := familyDensity_variance (m := m) (familyPlusEmbedding k t n ht hn) hK hplus
+  have h₂ := familyDensity_variance (m := m) (familyMinusEmbedding k (t+1) n h hn) hK
+    (fun _ => hminus)
+  change finiteMean (fun ξ => (w ξ-1)^2) ≤ _ at h₁
+  change finiteMean (fun ξ => (z ξ-1)^2) ≤ _ at h₂
+  have hdist := colourRecordLaw_prod_event_abs_le_of_equal_weighted G H ν w z hw hz heq hA
+  exact hdist.trans (by
+    have ha := Real.sqrt_le_sqrt h₁
+    have hb := Real.sqrt_le_sqrt h₂
+    linarith only [ha,hb])
+
+/-- The many-graph lower bound for any interval of admissible parameters
+of the explicit family. All observation-law comparisons are supplied by
+the preceding switching and variance results. -/
+theorem graphReconstructionRisk_ge_family_interval (k : Fin 4 → ℕ)
+    (t₀ L : ℕ) (hL : 0<L)
+    (hn : 6 + ∑ i, k i = n)
+    (hk : ∀ i, 2 ≤ k i)
+    (hsize : ∀ t : ℕ, t₀ ≤ t → t < t₀+L → ∀ i, t < k i-t)
+    {K : ℝ} (hK : 0 < K)
+    (hplus : ∀ t : ℕ, t₀ ≤ t → t < t₀+L → ∀ i, K ≤ ((k i-t:ℕ):ℝ))
+    (hminus : K ≤ (t₀:ℝ)) :
+    1-1/(L:ℝ)-2*(L:ℝ)*Real.sqrt (selectionVarianceBound (m:ℕ) K) ≤
+      graphReconstructionRisk n m := by
+  classical
+  have ht (j : Fin L) (i : Fin 4) : t₀+j.val ≤ k i := by
+    have h := hsize (t₀+j.val) (by omega) (by have := j.isLt; omega) i
+    omega
+  have hp (j : Fin L) (i : Fin 4) : 0 < k i-(t₀+j.val) := by
+    have h := hsize (t₀+j.val) (by omega) (by have := j.isLt; omega) i
+    omega
+  let G : Fin L → RootedGraph n :=
+    fun j => familyRootedGraph k (t₀+j.val) n (ht j) (hp j) hn
+  have hinj : Function.Injective (fun j => (G j).graph.isoClass) := by
+    intro i j he
+    by_contra hne
+    have hval : i.val ≠ j.val := fun h => hne (Fin.ext h)
+    rcases lt_or_gt_of_ne hval with hij | hji
+    · have h' := familyRootedGraph_isoClass_ne k (t₀+i.val) (t₀+j.val) n
+        (by omega) hk (hsize _ (by omega) (by have := j.isLt; omega))
+        (ht i) (ht j) (hp i) (hp j) hn
+      exact h' he
+    · have h' := familyRootedGraph_isoClass_ne k (t₀+j.val) (t₀+i.val) n
+        (by omega) hk (hsize _ (by omega) (by have := i.isLt; omega))
+        (ht j) (ht i) (hp j) (hp i) hn
+      exact h' he.symm
+  let δ : ℝ := 2*Real.sqrt (selectionVarianceBound (m:ℕ) K)
+  have hlower := graphReconstructionRisk_ge_of_consecutive (m := m) hL G hinj
+    (δ := δ) (by dsimp [δ]; positivity) (by
+      intro N _ ν _ i hi A hA
+      have hs : ∀ j : Fin 4, (t₀+i)+1 ≤ k j := by
+        intro j
+        have hh := ht ⟨i+1,hi⟩ j
+        simpa [Nat.add_assoc] using hh
+      have hpi : ∀ j : Fin 4, 0 < k j-(t₀+i) := hp ⟨i,by omega⟩
+      have hpj : ∀ j : Fin 4, 0 < k j-((t₀+i)+1) := by
+        intro j
+        simpa [Nat.add_assoc] using hp ⟨i+1,hi⟩ j
+      have hkm : K ≤ (((t₀+i)+1:ℕ):ℝ) :=
+        hminus.trans (by exact_mod_cast (show t₀ ≤ (t₀+i)+1 by omega))
+      have hdist := familyRecordEvent_distance_le (m := m) k (t₀+i)
+        hs hpi hpj hn hK (hplus _ (by omega) (by omega)) hkm ν hA
+      rw [abs_sub_comm] at hdist
+      simpa [G,δ,Nat.add_assoc] using hdist)
+  calc
+    _ = 1-1/(L:ℝ)-(L:ℝ)*δ := by dsimp [δ]; ring
+    _ ≤ _ := hlower
+
+end FiniteLowerBounds
+
 end GraphReconstruction
