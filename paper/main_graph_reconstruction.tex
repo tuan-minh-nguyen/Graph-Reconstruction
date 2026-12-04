@@ -1,0 +1,376 @@
+\documentclass[12pt]{amsart}
+\usepackage[margin=45pt]{geometry}
+\renewcommand{\baselinestretch}{1.2}
+\usepackage[foot]{amsaddr}
+\usepackage[english]{babel}
+\usepackage{times}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=purple,
+    citecolor=green!45!black,
+    filecolor=blue,
+    urlcolor=cyan,
+    pdftitle={The colour threshold for graph reconstruction from a random walk},
+    pdfauthor={Tuan-Minh Nguyen},
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+
+\newcommand{\E}{\mathbb{E}}
+\renewcommand{\P}{\mathbb{P}}
+\DeclareMathOperator{\Var}{Var}
+\newcommand{\1}{\mathbf{1}}
+\definecolor{lime}{HTML}{A6CE39}
+\DeclareRobustCommand{\orcidA}{\href{https://orcid.org/0000-0003-3250-0408}{\begin{tikzpicture}
+    \draw[lime,fill=lime] (0,0) circle[radius=0.16] node[white] {{\sffamily\tiny ID}};
+    \draw[white,fill=white] (-0.0625,0.095) circle[radius=0.007];
+\end{tikzpicture}}}
+
+\begin{document}
+\title{Graph reconstruction from the colours observed by a random walk}
+
+\author[]{Tuan-Minh Nguyen\orcidA{}}
+\address[T.-M. N.]{School of Mathematics, Monash University, 9 Rainforest Walk, Clayton 3800, Victoria, Australia}
+\email{tuanminh.nguyen@monash.edu}
+
+\begin{abstract}
+We consider a simple random walk on an unknown connected simple graph with $n$ vertices. The vertices are coloured independently and uniformly at random with $m$ colours, independently of the walk. We prove that, as $n\to\infty$, the graph can be reconstructed up to isomorphism from the sequence of colours visited by the walk, with probability tending to one uniformly over all such graphs and all starting vertices, if and only if $m/n^{4/3}\to\infty$. This addresses a question raised by Benjamini, Kozma, Lov\'asz, Romik and Tardos (2006).
+% When $m/n^{4/3}\to 0$, the optimal worst-case probability of reconstruction tends to zero.
+\end{abstract}
+
+\keywords{graph reconstruction, random walk in random scenery, vertex colouring}
+\subjclass{60J10, 60K37, 05C50}
+\maketitle
+\tableofcontents
+
+\section{Introduction}\label{sec:intro}
+
+A simple random walk on a finite connected graph visits every vertex infinitely often. If the sequence of visited vertices were observed exactly, the adjacency structure of the graph would be recovered. Suppose now that each vertex is assigned a colour and that we observe only the colour of the vertex visited at each step. Even with this coarser information the graph can still be reconstructed, provided sufficiently many colours are used. This setting models the inference of network structure from trajectories recorded through a finite set of possible measurements. Benjamini, Kozma, Lov\'asz, Romik and Tardos \cite[Section~7, Problem~1]{BKLRT2006} asked how many colours are needed to recover an unknown graph from the sequence of colours observed by the walk, when the vertices are coloured independently and uniformly at random. In this paper, we give an answer to this question.
+
+\subsection{Description of the model and main result}\label{sec:model}
+
+Let $G=(V,E)$ be a connected simple graph with $n\ge 3$ vertices, and fix a vertex $\rho\in V$. For adjacent vertices $x,y\in V$, we write $x\sim y$. We denote the set of neighbours of a vertex $x$ by $\mathcal{N}(x)$ and its degree by $\deg(x)=|\mathcal{N}(x)|$. Let $X=(X_j)_{j\ge 0}$ be a simple random walk on $G$ started at $\rho$. Its transition probabilities are given by
+\begin{equation}\label{eq:transition}
+P(x,y)=\frac{\1_{\{x\sim y\}}}{\deg(x)}, \qquad x,y\in V.
+\end{equation}
+For an integer $m\ge 1$, let $[m]:=\{1,\ldots,m\}$. Independently of $X$, we assign to each vertex $x\in V$ a colour $\xi(x)$ drawn independently and uniformly at random from $[m]$. The sequence $Y=(Y_j)_{j\ge 0}$ defined by $Y_j=\xi(X_j)$ is called the \textbf{colour record} of the walk.
+
+This observation is closely related to scenery reconstruction, in which the underlying graph is known and the colouring is the object of inference. Benjamini and Kesten \cite{BK1996} studied the distinguishability of two sceneries on a given graph, while Matzinger \cite{M2005} established almost sure reconstruction (up to translation and reflection) of an independent two-colour scenery on $\mathbb{Z}$. In a different approach to graph reconstruction, Micali and Zhu \cite{MZ2016} considered independent walks on which repeated visits to the same vertex can be recognised within each trajectory. In the present problem the graph itself is unknown, and the only information available about a visited vertex is its colour.
+
+For fixed $n$ and $m$, every vertex receives the same colour with probability $m^{1-n}$. Conditional on this event, the colour record has the same distribution for every $n$-vertex graph. Consequently, uniform almost sure reconstruction for fixed $n$ is impossible. We therefore study reconstruction with probability tending to one as $n\to\infty$.
+
+\begin{definition}\label{def:risk}
+A \textbf{reconstruction rule} $\widehat{G}$ is a measurable function of the colour record (and, if desired, of independent auxiliary randomness) that takes values in the set of isomorphism classes of connected simple $n$-vertex graphs. We write $[G]$ for the isomorphism class of $G$. The minimax reconstruction error is defined by
+\begin{equation}\label{eq:risk}
+\mathcal{R}_{n,m}:=\inf_{\widehat{G}}\sup_{G,\rho}\P_{G,\rho}\bigl(\widehat{G}\ne[G]\bigr),
+\end{equation}
+where the supremum runs over all connected simple $n$-vertex graphs and all possible starting vertices, and $\P_{G,\rho}$ denotes the joint law of the colouring, the walk and any auxiliary randomness.
+\end{definition}
+
+The reconstruction rule may depend on both $n$ and $m$. The upper bound is obtained from the limiting frequencies of colour words of length at most four. For the lower bound we allow the rule to make use of the entire infinite colour record.
+
+\begin{theorem}\label{thm:main}
+For every sequence of positive integers $m=m(n)$, we have
+$$
+\mathcal R_{n,m(n)}\longrightarrow0
+\quad\text{if and only if}\quad
+\frac{m(n)}{n^{4/3}}\longrightarrow\infty.
+$$
+If $m(n)/n^{4/3}\to0$, then $\mathcal R_{n,m(n)}\to1$.
+\end{theorem}
+
+\subsection{Strategies of the proof}\label{sec:sketch}
+
+In Section~\ref{sec:upper}, we identify the colours that occur at only one vertex. For each repeated colour, we use the neighbours of these vertices and the probabilities of short colour words to determine the size of its colour class and the edges incident to it. We establish the properties of the random colouring needed in this argument in Lemma~\ref{lem:good}, and prove the reconstruction result for such colourings in Proposition~\ref{prop:short}.
+
+In Section~\ref{sec:lower}, we construct a family of pairwise nonisomorphic graphs. Using Godsil--McKay switching \cite{GM1982}, we pass from one graph in the family to the next by changing the edges incident to four vertices. When these vertices have the same colour, we prove that the change preserves the law of the whole colour record. We then compare the laws under independent uniform colourings by counting monochromatic quadruples.
+
+\section{Reconstruction from short colour records}\label{sec:upper}
+
+For $a\in[m]$, let $V_a=\{v\in V:\xi(v)=a\}$. We call a colour \textbf{singleton} if it occurs at exactly one vertex, and call that vertex a singleton vertex. We first describe the properties of the colouring used in the proof. We then recover the graph from the stationary probabilities of colour words.
+
+\subsection{Properties of the colouring}\label{sec:good}
+
+We say that a colouring satisfies the reconstruction conditions if all of the following hold.
+\begin{enumerate}
+    \item[(i)] Every colour class has at most three vertices.
+    \item[(ii)] There is an edge whose endpoints both have singleton colours. For every vertex, there is a colour occurring exactly once among its neighbours.
+    \item[(iii)] For every pair $u,v$ of distinct vertices of the same colour, some vertex of singleton colour outside $\{u,v\}$ is adjacent to $u$ or $v$. If $u$ and $v$ have the same set of neighbours of singleton colours, then the symmetric difference of $\mathcal{N}(u)\setminus\{u,v\}$ and $\mathcal{N}(v)\setminus\{u,v\}$ has at most one vertex.
+    \item[(iv)] For every set $T$ of three vertices of the same colour, each vertex of $T$ has a neighbour outside $T$. For every $x\notin T$ with $\mathcal{N}(x)\cap T\ne\varnothing$, some singleton vertex $y$ satisfies $\mathcal{N}(y)\cap T=\mathcal{N}(x)\cap T$.
+\end{enumerate}
+
+\begin{lemma}\label{lem:good}
+If $m/n^{4/3}\to\infty$, then the colouring satisfies {\rm (i)--(iv)} with probability tending to one, uniformly over all connected simple $n$-vertex graphs.
+\end{lemma}
+
+\begin{proof}
+The probability that some four vertices have the same colour is at most $\binom n4m^{-3}$. For the first assertion of (ii), fix an edge. The probability that at least one of its endpoints shares its colour with another vertex is at most $2(n-1)/m$.
+
+For the second assertion of (ii), a vertex of degree one always satisfies the condition, and a vertex of degree two fails it with probability $1/m$. At a vertex of degree at least three, fix three distinct neighbours. The event that all three colours agree has probability $m^{-2}$. If exactly two agree, failure of (ii) requires a further neighbour with the colour of the third vertex. The probability of these two agreements is at most $3n/m^2$ by a union bound over the agreeing pair and the further neighbour. If the three colours are distinct, failure requires three distinct further neighbours of the corresponding colours. The probability of this case is at most $n^3/m^3$ by a union bound over the three matching vertices. Summing over $V$, we obtain a bound of $n/m+n(1+3n)/m^2+n^4/m^3$.
+
+We next consider (iii). Conditional on $\xi(u)=\xi(v)$ for two distinct specified vertices $u,v$, the colours of any two distinct specified vertices $x,y\notin\{u,v\}$ are still independent uniforms. The probability that these latter colours agree is $1/m$. If they are distinct and neither is singleton, each must have a match, with the two matching vertices distinct and outside $\{x,y\}$. Given the two distinct colours, the probability for each specified pair of matches is at most $m^{-2}$. Indeed, a pair of matches at $u$ and $v$ is impossible, and for every other pair the two comparisons are independent under the conditioning. Hence
+\begin{equation}\label{eq:two-singletons}
+\P\bigl(\text{neither $x$ nor $y$ has singleton colour}\mid \xi(u)=\xi(v)\bigr)
+\le\frac1m+\frac{n^2}{m^2}.
+\end{equation}
+For each $u,v$ whose neighbourhoods outside $\{u,v\}$ differ at two or more vertices, choose two vertices in their symmetric difference. In order for the second assertion of (iii) to fail for this pair, $\xi(u)=\xi(v)$ and neither of the chosen vertices can have a singleton colour. For the first assertion of (iii), if the union of the neighbourhoods outside $\{u,v\}$ contains at least two vertices, we choose two vertices in the union and apply the same bound. By \eqref{eq:two-singletons}, the sum of the bounds for these pairs is at most $2\binom n2 m^{-1}(m^{-1}+n^2m^{-2})$.
+
+Since $G$ is connected and $n\ge3$, the union of the neighbourhoods outside $\{u,v\}$ is nonempty. If it contains just one vertex and $u\sim v$, both degrees are at most two. There are at most $n$ such pairs, and the probability of a collision among them is at most $n/m$. If the union contains just one vertex and $u\not\sim v$, then both vertices have degree one and a common neighbour. For each $x\in V$, let $L_x$ be the set of neighbours of $x$ of degree one. After exposing all colours except $\xi(x)$, the probability that $x$ shares its colour with any other vertex is at most $(n-1)/m$. Consequently,
+$$
+\begin{aligned}
+&\P\bigl(\text{some $L_x$ contains a same-colour pair and $x$ shares its colour}\bigr)\\
+&\hspace{5mm}\le\sum_{x\in V}\frac{n-1}{m}\min\left\{1,\frac{\binom{|L_x|}2}{m}\right\}
+\le\frac{n^2}{m^{3/2}},
+\end{aligned}
+$$
+where we used the fact that $\sum_{x\in V}|L_x|\le n$.
+
+Finally, choose one neighbour of each vertex in advance. If a monochromatic triple $T$ contains a vertex with no neighbour outside $T$, then $T$ contains both that vertex and its chosen neighbour. The probability that any such triple is monochromatic is at most $n(n-2)/m^2$. For the second assertion of (iv), fix $T$ and choose one vertex outside $T$ for each nonempty subset $\mathcal{N}(x)\cap T$ realised by an $x\notin T$. There are at most seven choices. Conditional on $T$ being monochromatic, each chosen vertex has a non-singleton colour with probability at most $(n-1)/m$, by a union bound over the other vertices. The probability of a failure of the second assertion is therefore at most $7\binom n3(n-1)/m^3$. Combining the bounds, we obtain, for an absolute constant $C$,
+$$
+\P\bigl(\text{at least one of {\rm (i)--(iv)} fails}\bigr)
+\le C\left(\frac{n}{m}+\frac{n^2}{m^{3/2}}+\frac{n^4}{m^3}\right).
+$$
+Each term tends to zero when $m/n^{4/3}\to\infty$.
+\end{proof}
+
+\subsection{Recovery of the graph}\label{sec:recovery}
+
+Notice that $\pi(x):=\deg(x)/(2|E|)$, for $x\in V$, is the stationary distribution of $X$. For a fixed colouring and a word $(a_0,\ldots,a_\ell)$, let
+\begin{equation}\label{eq:word}
+p(a_0,\ldots,a_\ell):=\P_\pi\bigl(Y_0=a_0,\ldots,Y_\ell=a_\ell\bigr),
+\end{equation}
+where under $\P_\pi$ the walk starts with distribution $\pi$ and the colouring is fixed. Note that $X$ is reversible, i.e.
+$$
+\pi(x)P(x,y)=\frac{\1_{\{x\sim y\}}}{2|E|}, \quad x,y\in V,
+$$
+The process $(X_j,\ldots,X_{j+\ell})_{j\ge0}$ is a finite irreducible Markov chain on paths of length $\ell$ for which all successive vertices are adjacent. From the end of any such path, we can follow a path to the first vertex of any other such path and then traverse it. Its stationary distribution assigns probability $\pi(x_0)\prod_{i=0}^{\ell-1}P(x_i,x_{i+1})$ to $(x_0,\ldots,x_\ell)$. Using the ergodic theorem for finite irreducible Markov chains \cite[Theorem~1.10.2]{N1997}, we obtain, for every starting vertex,
+$$
+\lim_{L\to\infty}\frac1L\sum_{j=0}^{L-1}\1_{\{(Y_j,\ldots,Y_{j+\ell})=(a_0,\ldots,a_\ell)\}}
+=p(a_0,\ldots,a_\ell)\quad\text{almost surely}.
+$$
+
+\begin{proposition}\label{prop:short}
+Among graphs and colourings satisfying {\rm (i)--(iv)}, the stationary probabilities of words of length at most four determine the graph up to isomorphism.
+\end{proposition}
+
+\begin{proof}
+\textbf{Step 1. Identification of singleton colours.}
+We consider the colours $a$ with $p(a)>0$, equivalently those for which $V_a\ne\varnothing$. Let $e_{ab}$ be the number of ordered pairs $(x,y)$ with $x\sim y$, $x\in V_a$ and $y\in V_b$. In particular, an edge within $V_a$ is counted twice in $e_{aa}$. By reversibility,
+$$
+p(a,b)=\frac{e_{ab}}{2|E|}.
+$$
+Using (ii), we know that some $e_{ab}=1$. The smallest positive $p(a,b)$ is therefore $1/(2|E|)$, and we recover all $e_{ab}$ and the total degree $\sum_b e_{ab}$ of each colour class.
+
+For $v\in V$, let $q_v$ be the vector whose entry at colour $b$ is $|\mathcal{N}(v)\cap V_b|/\deg(v)$. For each colour $a$, we form the matrix $M_a$ with entries
+\begin{equation}\label{eq:gram}
+M_a(b,c):=2|E|p(b,a,c)=\sum_{v\in V_a}\deg(v)q_v(b)q_v(c).
+\end{equation}
+Under $\P_\pi$, conditional on $X_1=v$, the two vertices $X_0$ and $X_2$ are independent and both have distribution $P(v,\cdot)$. This proves \eqref{eq:gram}. The rank of $M_a$ is the dimension of the span of the vectors $q_v$ for $v\in V_a$. Since the entries of each vector sum to one, $M_a$ has rank one precisely when the vectors agree. In this case, by (ii), the least positive entry of the common vector is $1/\deg(v)$ for every $v\in V_a$. Thus the degrees in $V_a$ are equal, and the common vector of neighbour counts $\deg(v)q_v$ has an entry equal to one. Since
+$$
+e_{ab}=\sum_{v\in V_a}\deg(v)q_v(b),
+$$
+we obtain $|V_a|=\gcd_b e_{ab}$ whenever $M_a$ has rank one. A singleton colour has rank one, so we have identified all singleton colours.
+
+\medskip
+\textbf{Step 2. Neighbours of singleton colours.}
+Fix a colour $a$ with at least two vertices. For a singleton colour $b$, let $x_b$ be its vertex and let $S_b=\mathcal{N}(x_b)\cap V_a$. By \eqref{eq:gram},
+\begin{equation}\label{eq:anchor-gram}
+|S_b|=e_{ab}, \quad
+M_a(b,c)=\sum_{v\in S_b\cap S_c}\frac1{\deg(v)}, \quad
+M_a(b,b)+M_a(c,c)-2M_a(b,c)=\sum_{v\in S_b\triangle S_c}\frac1{\deg(v)}
+\end{equation}
+for singleton colours $b,c$, where $\triangle$ denotes symmetric difference. We recover which pairs of sets are disjoint and which are equal. Since $|V_a|\le3$, we also recover their intersection sizes. In particular, two distinct sets of size two intersect in one vertex. Intersections with a set of size at most one are determined by disjointness, and a set of size three contains every other set.
+
+If the largest $S_b$ has size two, the union of the $S_b$ has size two precisely when every $S_b$ is contained in a fixed set attaining that maximum. In the other cases the union size is determined by the number of distinct one-element sets or by the presence of a set of size three. By (iv), each vertex of a three-element colour class has a neighbour of singleton colour, so $|V_a|=3$ precisely when the union has size three. We now recover the sets $S_b$ up to a simultaneous permutation of $V_a$. For a two-element class, we use equality of the one-element sets. For a three-element class, associate a one-element set with its vertex and a two-element set with its missing vertex. Two sets of the same size represent the same vertex precisely when the sets are equal. A one-element set and a two-element set represent the same vertex precisely when they are disjoint. This determines all the sets, including the empty set and the whole class.
+
+\medskip
+\textbf{Step 3. Groups of vertices within each colour class.}
+We partition each class into groups such that vertices in a group have the same neighbours outside the class. We record the group sizes and the quantities needed to recover the edges between classes.
+
+Suppose first that $|V_a|=3$. We group the vertices with the same set of neighbours of singleton colours. By (iv), vertices of each group have the same neighbours outside $V_a$. For each group $U$ put
+$$
+w_U=\sum_{v\in U}\frac1{\deg(v)}.
+$$
+We recover these weights in decreasing order of inclusion of the sets of singleton neighbours. Fix a group $U$. For each other group whose set of singleton neighbours does not contain that of $U$, choose a singleton neighbour of $U$ absent from that group's set. There are at most two choices. If no choice is required, choose any singleton neighbour of $U$, which exists by (iv). The intersection of the chosen sets $S_b$ consists of $U$ and the groups whose sets of singleton neighbours strictly contain its set. Using the corresponding entry of $M_a$ in \eqref{eq:anchor-gram} and subtracting the weights already recovered, we obtain $w_U$.
+
+Suppose next that $V_a=\{u,v\}$. If their sets of neighbours of singleton colours differ, some $S_b$ contains just one of $u,v$. By the diagonal entry in \eqref{eq:anchor-gram}, we recover its degree, then recover the other degree from $\sum_b e_{ab}$. We put $u$ and $v$ in separate groups. If their sets of neighbours of singleton colours agree, (iii) guarantees a common neighbour of singleton colour. Using the corresponding diagonal entry, we recover $1/\deg(u)+1/\deg(v)$. Since $\deg(u)+\deg(v)$ is known, we recover the unordered pair $\{\deg(u),\deg(v)\}$ with multiplicity. If the degrees differ, we distinguish the two vertices by their degrees and again put them in separate groups. If the degrees agree, their neighbourhoods outside the class agree by (iii), because exactly one differing neighbour would make the degrees unequal. We then put the two vertices in a single group. Finally, a singleton class forms one group of known degree.
+
+\medskip
+\textbf{Step 4. Edges between different colour classes.}
+Let $A$ be the adjacency matrix, $D$ the diagonal matrix with entries $\deg(v)$, $K=D^{-1/2}AD^{-1/2}$ and $\phi=(\sqrt{\deg(v)})_{v\in V}$. For each colour $a$ let $I_a$ be the diagonal matrix with entries $\1_{\{\xi(v)=a\}}$. Using $K=D^{1/2}PD^{-1/2}$ in the stationary path probability, we obtain
+\begin{equation}\label{eq:matrix-word}
+2|E|p(a_0,\ldots,a_\ell)=\phi^\mathsf{T}I_{a_0}K I_{a_1}\cdots K I_{a_\ell}\phi .
+\end{equation}
+For a colour $a$, we consider the vectors $f=I_a\phi$ and $f=I_aKI_c\phi$ for singleton colours $c$. The latter vector has entry $\1_{\{v\sim x_c\}}/\sqrt{\deg(v)}$ on $V_a$. For each group $U$ within $V_a$, let
+$$
+r_U(f)=\sum_{v\in U}\frac{f(v)}{\sqrt{\deg(v)}}.
+$$
+We write $r(f)$ for the vector of these entries, which we know by Step~3. If $a\ne b$, the adjacency between a group $U$ of $V_a$ and a group $W$ of $V_b$ is constant on $U\times W$. Let $B_{ab}$ be the matrix of these adjacency entries, with rows indexed by the groups in $V_a$ and columns by those in $V_b$. For vectors $f$ for colour $a$ and $g$ for colour $b$ of the specified forms, we have
+\begin{equation}\label{eq:pairing}
+f^\mathsf{T}Kg=r(f)^\mathsf{T}B_{ab}r(g).
+\end{equation}
+The left-hand side is known from \eqref{eq:matrix-word}, using a word of length at most four.
+
+When $|V_a|\le2$, the vectors $r(f)$ span the whole space of vectors on the groups in $V_a$. For a single group, $r(I_a\phi)$ is nonzero. For two groups, we have $r(I_a\phi)=(1,1)^\mathsf{T}$. If the vertex of singleton colour $c$ is adjacent to just one of the two vertices, $r(I_aKI_c\phi)$ is nonzero only at that vertex. If the two vertices have the same singleton neighbours, we choose one such colour $c$ and obtain the distinct entries $1/\deg(u)$ and $1/\deg(v)$ in $r(I_aKI_c\phi)$. For $|V_a|\le2$ we let $H_a$ be the whole space and $W_a$ the identity matrix.
+
+When $|V_a|=3$, let $H_a$ be the span of the indicator vectors of the sets $S_c$ on the groups of $V_a$, and let $W_a$ be the diagonal matrix with entries $w_U$ over those groups. The vectors $r(I_aKI_c\phi)$ span $W_a H_a$. Moreover every column of $B_{ab}$ belongs to $H_a$. Indeed, by (iv), each nonzero adjacency pattern to $V_a$ occurs at a vertex of singleton colour.
+
+We now compare two candidates with the same stationary word probabilities. We identify their groups using Steps~1--3, by their singleton neighbours or, for the two vertices with equal singleton neighbours and unequal degrees, by their degrees. Let $B$ be the difference of their matrices $B_{ab}$. Its columns belong to $H_a$ and its rows to $H_b$. By \eqref{eq:pairing},
+$$
+h^\mathsf{T}Bk=0,\quad h\in W_a H_a,\quad k\in W_b H_b.
+$$
+For each $k\in W_b H_b$ we have $Bk\in H_a$. Taking $h=W_a Bk$ and using the positivity of $W_a$, we obtain $Bk=0$. Consequently $B^\mathsf{T}z\in H_b$ is orthogonal to $W_b H_b$ for every $z$ in the row-indexed space of $B$. Since $W_b$ is positive, $B^\mathsf{T}z=0$ for every such $z$. Thus both candidates have the same adjacency between every pair of different colour classes.
+
+\medskip
+\textbf{Step 5. Edges within a colour class.}
+The number of edges within $V_a$ is $e_{aa}/2$. For $|V_a|\le2$ this determines all such edges. For $|V_a|=3$, we know the degree $1/w_U$ of the vertex in each one-element group $U$. Using the edges between classes, we subtract its number of neighbours outside $V_a$ and recover its degree within $V_a$. If all groups have one vertex, write $d_a(u)$ for the degree of $u$ within $V_a$. For $\{u,v,w\}=V_a$, we have
+$$
+\1_{\{u\sim v\}}=\frac{d_a(u)+d_a(v)-d_a(w)}2.
+$$
+If there are two groups, the degree within $V_a$ of the vertex in the one-element group determines its neighbours up to a permutation of the other two vertices. The total edge count then determines whether the other two vertices are adjacent. If there is one group, the number of edges determines the graph on the three vertices up to permutation. All permutations used here preserve the edges between classes, so the two candidates are isomorphic.
+\end{proof}
+
+\section{Lower bounds for reconstruction}\label{sec:lower}
+
+To bound the error from below, we construct a family of bipartite graphs indexed by the numbers of vertices with prescribed neighbourhoods. We compare consecutive graphs by switching four vertices with the same colour. In both graphs the walk starts at the same vertex outside the switching set.
+
+\subsection{Construction of the graphs}\label{sec:graphs}
+
+For all sufficiently large $n$, choose positive integers $k_1,\ldots,k_4$ differing by at most one with $\sum_{i=1}^4 k_i=n-6$. Let $k=\min_{1\le i\le4}k_i$, and let $t$ range over the integers from $\lceil k/4\rceil$ to $\lfloor k/3\rfloor$. The graph $G_t$ has six vertices $b_{ij}$ on the right, one for each $1\le i<j\le4$. On the left it has $k_i-t$ vertices of type $i$ joined to the vertices $b_{ab}$ for which $i\in\{a,b\}$, and $t$ vertices of type $i$ joined to the vertices $b_{ab}$ for which $i\notin\{a,b\}$. We call these the plus and minus vertices of type $i$, respectively. Each vertex on the left has degree three, and $b_{ij}$ has degree $(k_i-t)+(k_j-t)+2t=k_i+k_j$. The vertices on the right and all plus vertices form a connected graph, since any two plus types have a common neighbour and every right vertex has a plus neighbour. Each minus vertex has a right neighbour, so $G_t$ is connected.
+
+The eight neighbourhoods on the left are distinct. To see this, identify $b_{ij}$ with the edge $\{i,j\}$ of the complete graph on four vertices. The neighbourhood of a plus vertex corresponds to the three edges incident to one vertex, and the neighbourhood of a minus vertex corresponds to the three edges of the triangle on the other vertices. For large $n$, all vertices of degree three lie on the left. Among those vertices, the largest number with identical neighbourhoods is $\max_{1\le i\le4}(k_i-t)$, since $t<k_i-t$ for every $i$. This number is invariant under graph isomorphism and varies strictly with $t$. Hence the graphs $G_t$ are pairwise nonisomorphic.
+
+\subsection{Comparison of colour records}\label{sec:switch}
+
+Fix $t$ with $t$ and $t+1$ in the specified range. Choose one plus vertex $v_i$ of each type $i$ in $G_t$ and put $S=\{v_1,\ldots,v_4\}$. The vertex $b_{ij}$ has neighbours $v_i,v_j$ in $S$. We replace those neighbours by the other two vertices in $S$, at each of the six vertices on the right. The four vertices of $S$ become minus vertices of their respective types, and the resulting graph is isomorphic to $G_{t+1}$. This is the switching of \cite[Construction~2.1]{GM1982} on $S$. The same incidence between the four switching vertices and their six neighbours appears in the study of return probabilities by Bechler-Speicher et al.\ \cite[Appendix~A.2.2]{BYHSGB2026}. In Figure~\ref{fig:switch}, we illustrate the change in the neighbourhood of one chosen vertex.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+    x=1cm,y=1cm,
+    present/.style={draw=blue!65!black,line width=1.15pt},
+    absent/.style={draw=gray!75,densely dashed,line width=.6pt},
+    index/.style={circle,draw=black,fill=white,inner sep=1pt,minimum size=5mm,font=\small}
+]
+\begin{scope}
+  \coordinate (a) at (0,.88);
+  \coordinate (b) at (0,2.25);
+  \coordinate (c) at (-1.38,-.05);
+  \coordinate (d) at (1.38,-.05);
+  \draw[absent] (b)--(c)--(d)--cycle;
+  \draw[present] (a)--(b) (a)--(c) (a)--(d);
+  \node[index] at (a) {$1$};
+  \node[index] at (b) {$2$};
+  \node[index] at (c) {$3$};
+  \node[index] at (d) {$4$};
+  \node at (0,-.65) {Before switching};
+\end{scope}
+\begin{scope}[xshift=5.3cm]
+  \coordinate (a) at (0,.88);
+  \coordinate (b) at (0,2.25);
+  \coordinate (c) at (-1.38,-.05);
+  \coordinate (d) at (1.38,-.05);
+  \draw[absent] (a)--(b) (a)--(c) (a)--(d);
+  \draw[present] (b)--(c)--(d)--cycle;
+  \node[index] at (a) {$1$};
+  \node[index] at (b) {$2$};
+  \node[index] at (c) {$3$};
+  \node[index] at (d) {$4$};
+  \node at (0,-.65) {After switching};
+\end{scope}
+\end{tikzpicture}
+\caption{The neighbours of $v_1$ before and after switching. The edge $\{i,j\}$ of the complete graph represents $b_{ij}$, and a solid edge indicates that $v_1$ is adjacent to $b_{ij}$.}
+\label{fig:switch}
+\end{figure}
+
+Let $A,A'$ be the adjacency matrices before and after switching, with both graphs written on the same vertex set. Let $Q$ act as $J/2-I$ on the four vertices of $S$, where $J$ is the $4\times4$ all-ones matrix and $I$ is the identity matrix of the corresponding size. On the other vertices $Q$ acts as the identity. We have $Q^\mathsf{T}=Q$ and $Q^2=I$. For a column describing a vertex outside $S$ with two neighbours in $S$, the restriction of the column to $S$ has two entries equal to one. Multiplying by $J/2-I$ replaces it by its complement. Columns with no neighbours in $S$ have zero restriction and stay zero. Since there are no edges within $S$, we obtain $A'=QAQ$. Both graphs have the same degree matrix $D$, and all four degrees in $S$ are three. Thus $Q$ commutes with $D$, and the transition matrices satisfy
+$$
+P'=D^{-1}A'=QPQ,\quad P=D^{-1}A.
+$$
+
+In both graphs we start at $\rho=b_{12}$. Suppose that $\xi$ is constant on $S$. Then $Q$ commutes with each diagonal matrix $I_a$ selecting the vertices of colour $a$. Write $\boldsymbol e_\rho$ for the unit vector at $\rho$ and $\boldsymbol 1$ for the vector of ones. For a fixed colour word, the probability of observing it from $\rho$ in the switched graph is
+\begin{equation}\label{eq:switch}
+\boldsymbol e_\rho^\mathsf{T}I_{a_0}P'I_{a_1}\cdots P'I_{a_\ell}\boldsymbol 1
+=\boldsymbol e_\rho^\mathsf{T}I_{a_0}PI_{a_1}\cdots PI_{a_\ell}\boldsymbol 1.
+\end{equation}
+Indeed, we insert $P'=QPQ$, commute $Q$ past the colour matrices, and use $Q^2=I$, $Q\boldsymbol e_\rho=\boldsymbol e_\rho$ and $Q\boldsymbol 1=\boldsymbol 1$. The two laws of the infinite record agree since all their finite initial words have the same probabilities.
+
+Write $\P_t=\P_{G_t,\rho}$ and let $\mu_t$ be the law of the record under $\P_t$. Let $Z_t^+$ count the monochromatic sets of four vertices comprising one plus vertex of each type in $G_t$. We define $Z_t^-$ in the same way using the minus vertices. For each sign, let $\widetilde{\P}_t^\pm$ be the law with density $Z_t^\pm/\E_t Z_t^\pm$ with respect to $\P_t$, where $\E_t$ denotes expectation under $\P_t$. Its colour-record law is denoted by $\widetilde{\mu}_t^\pm$. To obtain $\widetilde{\P}_t^\pm$, we first choose a uniform set with one vertex of each prescribed type and then condition $\P_t$ on that set being monochromatic. Each possible set has probability $m^{-3}$ of being monochromatic, so we obtain the stated density by averaging these conditional laws.
+
+Choose independently a uniform plus set $S$ in $G_t$ and a uniform minus set $S'$ in $G_{t+1}$. After switching $S$, identify the resulting graph with $G_{t+1}$ by an isomorphism which fixes all six right vertices and sends the vertex of $S$ of type $i$ to the vertex of $S'$ of type $i$. We obtain such an isomorphism by matching all the remaining vertices within their types and signs after the switch. For fixed $S,S'$, under this isomorphism the uniform colouring conditioned to be constant on $S$ has the uniform law conditioned to be constant on $S'$. Using \eqref{eq:switch} and averaging over $S,S'$, we obtain
+\begin{equation}\label{eq:biased-equality}
+\widetilde{\mu}_t^+=\widetilde{\mu}_{t+1}^-.
+\end{equation}
+
+To compare these laws with $\mu_t$ and $\mu_{t+1}$, we bound the variances of the counts. Fix $t$ and a sign, and choose two independent uniform sets of four vertices of the corresponding sign, one vertex of each type in each set. Let $R$ be the number of vertices they share. The probability that both sets are monochromatic is $m^{-6}$ when $R=0$ or $R=1$. When $R=r\ge2$, their union must be monochromatic and has $8-r$ vertices, so the probability is $m^{-(7-r)}$. Every type of either sign contains at least $cn$ vertices for a constant $c>0$, uniformly over $t$ in the specified range and all sufficiently large $n$. Therefore $\P(R=r)\le\binom4r(cn)^{-r}$ for $r\ge2$. Dividing the second moment of the count by the square of its expectation, we obtain, for an absolute constant $C$,
+\begin{equation}\label{eq:variance}
+\frac{\Var_t(Z_t^\pm)}{(\E_t Z_t^\pm)^2}
+=\sum_{r=2}^4\P(R=r)(m^{r-1}-1)
+\le C\left(\frac{m}{n^2}+\frac{m^2}{n^3}+\frac{m^3}{n^4}\right),
+\end{equation}
+where $\Var_t$ denotes variance under $\P_t$.
+
+\subsection{Proof of Theorem \ref{thm:main}}\label{sec:main-proof}
+
+\begin{proof}[Proof of Theorem \ref{thm:main}]
+\textbf{Step 1. Reconstruction when $m/n^{4/3}\to\infty$.}
+Given the observed frequencies of colour words of length at most four, we choose the isomorphism class of a graph admitting a colouring that satisfies (i)--(iv) of Section~\ref{sec:good} and has those stationary word probabilities. We choose an arbitrary fixed class if no candidate exists or a frequency fails to converge. There are finitely many $n$-vertex graphs and colourings, and the frequencies are measurable. By Proposition~\ref{prop:short}, all candidates have the same isomorphism class. By Section~\ref{sec:recovery}, the actual graph and colouring form a candidate almost surely whenever the colouring satisfies (i)--(iv). Using Lemma~\ref{lem:good}, we conclude that $\mathcal R_{n,m}\to0$.
+
+\medskip
+\textbf{Step 2. A positive lower bound when $m\le Bn^{4/3}$.}
+Fix $B>0$ and let $t$ and $t+1$ be consecutive indices of the family from Section~\ref{sec:graphs}. For an arbitrary rule $\widehat G$, write $F_t=\{\widehat G\ne[G_t]\}$. By \eqref{eq:biased-equality}, the rule has the same distribution under $\widetilde{\P}_t^+$ and $\widetilde{\P}_{t+1}^-$. Since $[G_t]\ne[G_{t+1}]$, we have
+$$
+\widetilde{\P}_t^+(F_t)+\widetilde{\P}_{t+1}^-(F_{t+1})\ge1.
+$$
+By \eqref{eq:variance}, the second moments of both densities are at most a finite constant $C_B$ when $m\le Bn^{4/3}$. Using Cauchy--Schwarz for the two error events, we obtain
+$$
+1\le\sqrt{C_B\P_t(F_t)}+\sqrt{C_B\P_{t+1}(F_{t+1})},
+\quad
+\max\{\P_t(F_t),\P_{t+1}(F_{t+1})\}\ge\frac1{4C_B}.
+$$
+Thus $\mathcal R_{n,m}\ge1/(4C_B)$ in this range for all sufficiently large $n$. If $m/n^{4/3}$ fails to tend to infinity, there is a subsequence on which this bound holds for some $B$, so $\mathcal R_{n,m}$ cannot tend to zero.
+
+\medskip
+\textbf{Step 3. The error when $m/n^{4/3}\to0$.}
+Put
+$$
+\varepsilon_{n,m}=\left(\frac{m}{n^2}+\frac{m^2}{n^3}+\frac{m^3}{n^4}\right)^{1/2}.
+$$
+We write $\|\nu-\nu'\|_{\rm TV}=\sup_A|\nu(A)-\nu'(A)|$ for the total variation distance of two probability laws. By \eqref{eq:variance} and Cauchy--Schwarz,
+$$
+\|\mu_t-\widetilde{\mu}_t^\pm\|_{\rm TV}
+\le\frac12\E_t\left|\frac{Z_t^\pm}{\E_t Z_t^\pm}-1\right|
+\le C\varepsilon_{n,m}.
+$$
+The first inequality follows by taking the law of the record under the two joint laws of the colouring and the walk. Using \eqref{eq:biased-equality}, we obtain $\|\mu_t-\mu_{t+1}\|_{\rm TV}\le 2C\varepsilon_{n,m}$ for consecutive indices.
+
+When $m/n^{4/3}\to0$, we have $\varepsilon_{n,m}\to0$. For all large $n$, choose $L_n=\lfloor\min\{\sqrt n,\varepsilon_{n,m}^{-1/2}\}\rfloor$ consecutive indices starting at $t_0$ in the range from Section~\ref{sec:graphs}. The range has length of order $n$, so this choice is possible. We have $L_n\to\infty$ and $L_n\varepsilon_{n,m}\to0$. Using the triangle inequality, we obtain for every rule $\widehat G$
+$$
+\begin{aligned}
+\frac1{L_n}\sum_{t=t_0}^{t_0+L_n-1}\P_t\bigl(\widehat G=[G_t]\bigr)
+&\le\frac1{L_n}\sum_{t=t_0}^{t_0+L_n-1}\P_{t_0}\bigl(\widehat G=[G_t]\bigr)+2CL_n\varepsilon_{n,m}\\
+&\le\frac1{L_n}+2CL_n\varepsilon_{n,m}.
+\end{aligned}
+$$
+The total variation bound also holds after adjoining the same independent randomness for a randomised rule. The last inequality uses the fact that the outcomes $[G_t]$ are distinct. Thus every rule has worst-case success probability tending to zero, with a bound independent of the rule. This proves $\mathcal R_{n,m}\to1$.
+\end{proof}
+
+\medskip
+\noindent\textbf{AI usage and Lean formalisation.}
+ChatGPT Education (GPT-6.1 Sol) was used to assist in sketching the proof. The author carefully verified and rewrote all material suggested by ChatGPT. The proof was formalised in Lean~4.33.1 via Open Math OS (SAIR Foundation). The certified Lean formalisation is available at
+\begin{center}
+\url{https://github.com/tuan-minh-nguyen/Graph-Reconstruction}.
+\end{center}
+
+\bibliography{colour-threshold}
+\bibliographystyle{alpha}
+\end{document}
+
