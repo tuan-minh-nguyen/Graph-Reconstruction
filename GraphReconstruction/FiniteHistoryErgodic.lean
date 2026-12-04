@@ -3,6 +3,9 @@ module
 public import GraphReconstruction.WordLaw
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
+public import Mathlib.Analysis.PSeries
+public import Mathlib.Data.Nat.Sqrt
+public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Tactic
 
 /-!
@@ -24,7 +27,7 @@ The proofs below are for this project's existing trajectory measure.
 
 @[expose] public section
 
-open Finset Function MeasureTheory Preorder ProbabilityTheory
+open Finset Function MeasureTheory Preorder ProbabilityTheory Filter Topology
 open scoped BigOperators Matrix ENNReal
 
 namespace GraphReconstruction
@@ -239,5 +242,210 @@ theorem historyResidual_average_sq_le (G : RootedGraph n)
     _ ≤ ((N:ℝ)⁻¹)^2 * (N:ℝ) :=
       mul_le_mul_of_nonneg_left (historyResidual_sum_sq_le G H v hH N) (sq_nonneg _)
     _ = _ := by field_simp [ne_of_gt hn] <;> ring
+
+
+/-- Integrability of the square of the residual average. -/
+theorem integrable_historyResidual_average_sq (G : RootedGraph n)
+    (H : (t : ℕ) → InitialPath (Fin n) t → ℝ) (v : ℕ → Fin n) (N : ℕ) :
+    Integrable (fun x => ((∑ i ∈ Finset.range N, historyResidual G H v i x)/(N:ℝ))^2)
+      (walkTrajectory G) := by
+  have hi (i j : ℕ) := integrable_historyResidual_mul G H v i j
+  have hf : Integrable
+      (fun x => ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N,
+        historyResidual G H v i x * historyResidual G H v j x) (walkTrajectory G) :=
+    integrable_finsetSum _ (fun i _ => integrable_finsetSum _ (fun j _ => hi i j))
+  have he : (fun x => ((∑ i ∈ Finset.range N, historyResidual G H v i x)/(N:ℝ))^2) =
+      fun x => ((N:ℝ)⁻¹)^2 * (∑ i ∈ Finset.range N, ∑ j ∈ Finset.range N,
+        historyResidual G H v i x * historyResidual G H v j x) := by
+    funext x
+    simp only [← Finset.sum_mul_sum, div_eq_mul_inv, pow_two]
+    ring
+  rw [he]
+  exact hf.const_mul _
+
+/-- Chebyshev's inequality for the residual average. -/
+theorem historyResidual_average_tail_le (G : RootedGraph n)
+    (H : (t : ℕ) → InitialPath (Fin n) t → ℝ) (v : ℕ → Fin n)
+    (hH : ∀ t y, |H t y| ≤ 1) {N : ℕ} (hN : 0 < N)
+    {ε : ℝ} (hε : 0 < ε) :
+    (walkTrajectory G).real
+      {x | ε ≤ |(∑ i ∈ Finset.range N, historyResidual G H v i x)/(N:ℝ)|} ≤
+        1 / (ε^2 * (N:ℝ)) := by
+  let f : (ℕ → Fin n) → ℝ := fun x =>
+    (∑ i ∈ Finset.range N, historyResidual G H v i x)/(N:ℝ)
+  let A := {x | ε ≤ |f x|}
+  let B := {x | ε^2 ≤ (f x)^2}
+  have hAB : A ⊆ B := by
+    intro x hx
+    change ε ≤ |f x| at hx
+    change ε^2 ≤ f x ^ 2
+    have h := mul_le_mul hx hx hε.le (abs_nonneg _)
+    simpa only [← pow_two, sq_abs] using h
+  have hint : Integrable (fun x => (f x)^2) (walkTrajectory G) :=
+    integrable_historyResidual_average_sq G H v N
+  have hb : ε^2 * (walkTrajectory G).real B ≤
+      ∫ x, (f x)^2 ∂walkTrajectory G :=
+    mul_meas_ge_le_integral_of_nonneg (Eventually.of_forall (fun _ => sq_nonneg _)) hint _
+  have hbound : ε^2 * (walkTrajectory G).real A ≤ 1/(N:ℝ) :=
+    (mul_le_mul_of_nonneg_left (measureReal_mono hAB) (sq_nonneg ε)).trans
+      (hb.trans (historyResidual_average_sq_le G H v hH hN))
+  change (walkTrajectory G).real A ≤ _
+  apply (le_div_iff₀ (mul_pos (sq_pos_of_pos hε) (Nat.cast_pos.mpr hN))).mpr
+  have hn : 0 < (N:ℝ) := Nat.cast_pos.mpr hN
+  have h' := (le_div_iff₀ hn).mp hbound
+  convert h' using 1 <;> ring
+
+/-- Almost surely, the residual average converges to zero along square
+sample sizes. The summability needed for Borel--Cantelli follows from the
+second-moment estimate, not from independence. -/
+theorem historyResidual_ae_tendsto_squares (G : RootedGraph n)
+    (H : (t : ℕ) → InitialPath (Fin n) t → ℝ) (v : ℕ → Fin n)
+    (hH : ∀ t y, |H t y| ≤ 1) :
+    ∀ᵐ x ∂walkTrajectory G,
+      Tendsto (fun k : ℕ => (∑ i ∈ Finset.range ((k+1)^2),
+        historyResidual G H v i x)/(((k+1)^2:ℕ):ℝ)) atTop (𝓝 0) := by
+  let a : ℕ → (ℕ → Fin n) → ℝ := fun k x =>
+    (∑ i ∈ Finset.range ((k+1)^2), historyResidual G H v i x)/(((k+1)^2:ℕ):ℝ)
+  have hevent (ε : ℝ) (hε : 0 < ε) :
+      ∀ᵐ x ∂walkTrajectory G, ∀ᶠ k : ℕ in atTop, |a k x| < ε := by
+    let E : ℕ → Set (ℕ → Fin n) := fun k => {x | ε ≤ |a k x|}
+    let b : ℕ → ℝ := fun k => 1/(ε^2 * (((k+1)^2:ℕ):ℝ))
+    have hs : Summable b := by
+      have hbase : Summable (fun k : ℕ => 1/(k:ℝ)^2) :=
+        Real.summable_one_div_nat_pow.mpr (by decide)
+      have hsucc := hbase.comp_injective Nat.succ_injective
+      have hscaled := hsucc.mul_left (1/ε^2)
+      refine hscaled.congr (fun k => ?_)
+      dsimp [b,Function.comp_def]
+      push_cast
+      field_simp [ne_of_gt hε, show (k:ℝ)+1 ≠ 0 by positivity] <;> ring
+    have hle (k : ℕ) : walkTrajectory G (E k) ≤ ENNReal.ofReal (b k) := by
+      have h := historyResidual_average_tail_le G H v hH
+        (N := (k+1)^2) (by positivity) hε
+      change (walkTrajectory G).real (E k) ≤ b k at h
+      rw [← ENNReal.ofReal_toReal (measure_ne_top (walkTrajectory G) (E k))]
+      exact ENNReal.ofReal_le_ofReal h
+    have hsum : (∑' k, walkTrajectory G (E k)) ≠ ∞ :=
+      ne_top_of_le_ne_top hs.tsum_ofReal_ne_top (ENNReal.tsum_le_tsum hle)
+    filter_upwards [ae_eventually_notMem hsum] with x hx
+    exact hx.mono (fun k hk => lt_of_not_ge hk)
+  have hall : ∀ᵐ x ∂walkTrajectory G, ∀ r : ℕ,
+      ∀ᶠ k : ℕ in atTop, |a k x| < 1/((r:ℝ)+1) :=
+    ae_all_iff.mpr (fun r => hevent _ (by positivity))
+  filter_upwards [hall] with x hx
+  change Tendsto (fun k => a k x) atTop (𝓝 0)
+  apply Metric.tendsto_atTop.mpr
+  intro ε hε
+  obtain ⟨r,hr⟩ := exists_nat_gt (1/ε)
+  have hsmall : 1/((r:ℝ)+1) < ε := by
+    have h := (div_lt_iff₀ hε).mp hr
+    apply (div_lt_iff₀ (show 0 < (r:ℝ)+1 by positivity)).mpr
+    linarith only [h,hε]
+  obtain ⟨K,hK⟩ := eventually_atTop.mp (hx r)
+  exact ⟨K,fun k hk => by simpa [Real.dist_eq] using (hK k hk).trans hsmall⟩
+
+/-- A deterministic bound on the difference of two partial sums of
+increments of absolute value at most one. -/
+theorem abs_sum_range_sub_le_of_bounded (a : ℕ → ℝ)
+    (ha : ∀ i, |a i| ≤ 1) {M N : ℕ} (hMN : M ≤ N) :
+    |(∑ i ∈ Finset.range N, a i) - (∑ i ∈ Finset.range M, a i)| ≤ ((N-M:ℕ):ℝ) := by
+  have he : (∑ i ∈ Finset.range N, a i) =
+      (∑ i ∈ Finset.range M, a i) +
+        (∑ i ∈ Finset.range (N-M), a (M+i)) := by
+    conv_lhs => rw [← Nat.add_sub_of_le hMN, Finset.sum_range_add]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [Nat.add_comm]
+  rw [he, add_sub_cancel_left]
+  calc
+    _ ≤ ∑ i ∈ Finset.range (N-M), |a (M+i)| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _i ∈ Finset.range (N-M), (1:ℝ) := Finset.sum_le_sum (fun _ _ => ha _)
+    _ = _ := by simp
+
+/-- Interpolation between square sample sizes. -/
+theorem average_tendsto_zero_of_squares (a : ℕ → ℝ)
+    (ha : ∀ i, |a i| ≤ 1)
+    (h : Tendsto (fun k : ℕ => (∑ i ∈ Finset.range ((k+1)^2), a i) /
+      (((k+1)^2:ℕ):ℝ)) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ => (∑ i ∈ Finset.range N, a i)/(N:ℝ)) atTop (𝓝 0) := by
+  let S : ℕ → ℝ := fun N => ∑ i ∈ Finset.range N, a i
+  apply Metric.tendsto_atTop.mpr
+  intro ε hε
+  obtain ⟨K,hK⟩ := (Metric.tendsto_atTop.mp h) (ε/2) (by positivity)
+  obtain ⟨R,hR⟩ := exists_nat_gt (4/ε)
+  let B := max (K+1) (R+1)
+  refine ⟨B^2, ?_⟩
+  intro N hN
+  let k := N.sqrt
+  let M := k^2
+  have hBk : B ≤ k := Nat.le_sqrt'.mpr hN
+  have hKk : K+1 ≤ k := (le_max_left _ _).trans hBk
+  have hRk : R+1 ≤ k := (le_max_right _ _).trans hBk
+  have hk : 0 < k := by omega
+  have hMN : M ≤ N := Nat.sqrt_le' N
+  have hM : 0 < M := by dsimp [M]; positivity
+  have hN' : 0 < N := hM.trans_le hMN
+  have hKr : K ≤ k-1 := by omega
+  have hnear := hK (k-1) hKr
+  have he : k-1+1 = k := Nat.sub_add_cancel (by omega)
+  rw [he, Real.dist_eq, sub_zero] at hnear
+  change |S M/(M:ℝ)| < ε/2 at hnear
+  have hdiff : |S N-S M| ≤ ((N-M:ℕ):ℝ) :=
+    abs_sum_range_sub_le_of_bounded a ha hMN
+  have hsum : |S N| ≤ |S M|+((N-M:ℕ):ℝ) := by
+    calc
+      |S N| = |S M+(S N-S M)| := by congr 1; ring
+      _ ≤ |S M|+|S N-S M| := abs_add_le _ _
+      _ ≤ _ := add_le_add_left hdiff _
+  have hMreal : 0 < (M:ℝ) := Nat.cast_pos.mpr hM
+  have hNreal : 0 < (N:ℝ) := Nat.cast_pos.mpr hN'
+  have hkreal : 0 < (k:ℝ) := Nat.cast_pos.mpr hk
+  have htail : N-M ≤ 2*k := by
+    have hh := Nat.sqrt_le_add N
+    change N ≤ k*k+k+k at hh
+    dsimp [M]
+    rw [pow_two]
+    omega
+  have htailreal : ((N-M:ℕ):ℝ) ≤ 2*(k:ℝ) := by exact_mod_cast htail
+  have hMleN : (M:ℝ) ≤ (N:ℝ) := by exact_mod_cast hMN
+  have hsmall : 2/(k:ℝ) < ε/2 := by
+    have hRreal : (R:ℝ) < (k:ℝ) := by exact_mod_cast (show R < k by omega)
+    have hh := (div_lt_iff₀ hε).mp (hR.trans hRreal)
+    apply (div_lt_iff₀ hkreal).mpr
+    nlinarith only [hh]
+  have htaildiv : ((N-M:ℕ):ℝ)/(N:ℝ) ≤ 2/(k:ℝ) := by
+    calc
+      _ ≤ 2*(k:ℝ)/(N:ℝ) := div_le_div_of_nonneg_right htailreal hNreal.le
+      _ ≤ 2*(k:ℝ)/(M:ℝ) :=
+        div_le_div_of_nonneg_left (by positivity) hMreal hMleN
+      _ = _ := by
+        dsimp [M]
+        push_cast
+        field_simp [ne_of_gt hkreal] <;> ring
+  have hmain : |S M|/(N:ℝ) ≤ |S M/(M:ℝ)| := by
+    rw [abs_div,abs_of_pos hMreal]
+    exact div_le_div_of_nonneg_left (abs_nonneg _) hMreal hMleN
+  rw [Real.dist_eq,sub_zero]
+  change |S N/(N:ℝ)| < ε
+  rw [abs_div,abs_of_pos hNreal]
+  calc
+    _ ≤ (|S M|+((N-M:ℕ):ℝ))/(N:ℝ) :=
+      div_le_div_of_nonneg_right hsum hNreal.le
+    _ = |S M|/(N:ℝ)+((N-M:ℕ):ℝ)/(N:ℝ) := add_div _ _ _
+    _ ≤ |S M/(M:ℝ)|+2/(k:ℝ) := add_le_add hmain htaildiv
+    _ < ε := by linarith only [hnear,hsmall]
+
+/-- Strong law for the bounded history residuals of the actual walk.
+This theorem applies from every starting vertex, also on bipartite graphs. -/
+theorem historyResidual_ae_tendsto_zero (G : RootedGraph n)
+    (H : (t : ℕ) → InitialPath (Fin n) t → ℝ) (v : ℕ → Fin n)
+    (hH : ∀ t y, |H t y| ≤ 1) :
+    ∀ᵐ x ∂walkTrajectory G,
+      Tendsto (fun N : ℕ => (∑ i ∈ Finset.range N,
+        historyResidual G H v i x)/(N:ℝ)) atTop (𝓝 0) := by
+  filter_upwards [historyResidual_ae_tendsto_squares G H v hH] with x hx
+  exact average_tendsto_zero_of_squares (fun i => historyResidual G H v i x)
+    (fun i => historyResidual_abs_le G H v hH i x) hx
 
 end GraphReconstruction
