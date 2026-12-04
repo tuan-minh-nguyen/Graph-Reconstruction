@@ -399,7 +399,7 @@ theorem average_tendsto_zero_of_squares (a : ℕ → ℝ)
     calc
       |S N| = |S M+(S N-S M)| := by congr 1; ring
       _ ≤ |S M|+|S N-S M| := abs_add_le _ _
-      _ ≤ _ := add_le_add_left hdiff _
+      _ ≤ _ := add_le_add (le_refl _) hdiff
   have hMreal : 0 < (M:ℝ) := Nat.cast_pos.mpr hM
   have hNreal : 0 < (N:ℝ) := Nat.cast_pos.mpr hN'
   have hkreal : 0 < (k:ℝ) := Nat.cast_pos.mpr hk

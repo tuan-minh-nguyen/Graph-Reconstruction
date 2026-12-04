@@ -76,9 +76,10 @@ theorem wordOccurs_zero_iff (x : ℕ → V) (j : ℕ) (w : InitialPath V 0) :
   · intro h
     simpa [initialLast] using h ⟨0,by simp⟩
   · intro h i
-    have he : i = ⟨0,by simp⟩ := Subtype.ext (by
+    have hival : i.val = 0 := by
       have h' := Finset.mem_Iic.mp i.property
-      omega)
+      omega
+    have he : i = (⟨0, by simp⟩ : Finset.Iic 0) := Subtype.ext hival
     subst i
     simpa [initialLast] using h
 
@@ -117,6 +118,7 @@ private theorem wordHistoryMultiplier_at {k : ℕ} (w : InitialPath (Fin n) k)
   unfold wordHistoryMultiplier wordOccurrence wordOccurs
   rw [dif_pos (show k ≤ j+k by omega)]
   simp only [Nat.add_sub_cancel,frestrictLe,Finset.restrict]
+  by_cases h : ∀ i : Finset.Iic k, x (j+i.val) = w i <;> simp [h]
 
 /-- Each extension of a word is its conditional transition probability
 times the preceding word indicator, plus a centered history residual. -/
@@ -172,7 +174,7 @@ theorem empiricalWordFrequency_extension_ae (G : RootedGraph n) {k : ℕ}
   have hinv : Tendsto (fun N : ℕ => (N:ℝ)⁻¹) atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
   have hfac : Tendsto (fun N : ℕ => ((N+k:ℕ):ℝ)/(N:ℝ)) atTop (𝓝 1) := by
-    have h := (tendsto_const_nhds (c := (1:ℝ))).add (hinv.const_mul (k:ℝ))
+    have h := (tendsto_const_nhds (x := (1:ℝ))).add (hinv.const_mul (k:ℝ))
     simp only [mul_zero,add_zero] at h
     refine h.congr' ?_
     filter_upwards [eventually_ge_atTop (1:ℕ)] with N hN
@@ -245,7 +247,7 @@ theorem stationaryPathMass_eq_initial_mixture (G : RootedGraph n) (k : ℕ)
       ∑ v : Fin n, stationaryVertexMass G v *
         initialPathMass (⟨G.graph,v⟩ : RootedGraph n) k w := by
   classical
-  induction k generalizing w with
+  induction k with
   | zero =>
     have hmass (v : Fin n) :
         initialPathMass (⟨G.graph,v⟩ : RootedGraph n) 0 w =
@@ -258,12 +260,13 @@ theorem stationaryPathMass_eq_initial_mixture (G : RootedGraph n) (k : ℕ)
           exact (congrFun h ⟨0,by simp⟩).symm
         · intro h
           funext i
-          have hi : i=⟨0,by simp⟩ := Subtype.ext (by
+          have hival : i.val = 0 := by
             have h' := Finset.mem_Iic.mp i.property
-            omega)
+            omega
+          have hi : i = (⟨0, by simp⟩ : Finset.Iic 0) := Subtype.ext hival
           subst i
           exact h.symm
-      rw [he]
+      simp only [he]
       split_ifs <;> simp
     simp_rw [hmass]
     rw [Finset.sum_eq_single (initialLast w)]
@@ -379,8 +382,9 @@ theorem measurableSet_wordFrequency_tendsto {k : ℕ} (a : InitialPath C k) (p :
   let E : ℕ → ℕ → Set (ℕ → C) := fun r N =>
     {x | |empiricalWordFrequency x N a-p| < 1/((r:ℝ)+1)}
   have hE (r N : ℕ) : MeasurableSet (E r N) := by
-    exact measurableSet_lt ((measurable_empiricalWordFrequency a N).sub measurable_const).abs
-      measurable_const
+    exact measurableSet_lt (by
+      simpa [Real.norm_eq_abs] using
+        ((measurable_empiricalWordFrequency a N).sub measurable_const).norm) measurable_const
   have he : {x : ℕ → C | Tendsto (fun N => empiricalWordFrequency x N a) atTop (𝓝 p)} =
       ⋂ r : ℕ, ⋃ K : ℕ, ⋂ N : ℕ, ⋂ (_ : K ≤ N), E r N := by
     ext x

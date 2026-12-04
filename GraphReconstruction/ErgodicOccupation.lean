@@ -152,7 +152,7 @@ theorem walkDirichletEnergy_eq (G : RootedGraph n) (f : Fin n → ℝ) :
       simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, h1,h2,h3]
     _ = _ := by
       simp only [mul_sub, Finset.sum_sub_distrib,h4]
-      change Q+Q-2*R = 2*(Q-R)
+      change Q+Q-2*R = 2*Q-2*R
       ring
 
 theorem walkDirichletEnergy_residual (G : RootedGraph n) (p : Fin n → ℝ) :
@@ -179,11 +179,13 @@ theorem edgeDifference_sq_le_energy (G : RootedGraph n) (f : Fin n → ℝ)
   have h₁ : walkEdgeIndicator G u v*(f u-f v)^2 ≤
       ∑ w : Fin n, walkEdgeIndicator G u w*(f u-f w)^2 :=
     Finset.single_le_sum (fun w _ =>
-      mul_nonneg (walkEdgeIndicator_nonneg G u w) (sq_nonneg _)) (Finset.mem_univ v)
+      mul_nonneg (walkEdgeIndicator_nonneg G u w) (sq_nonneg (f u-f w))) (Finset.mem_univ v)
   have h₂ : (∑ w : Fin n, walkEdgeIndicator G u w*(f u-f w)^2) ≤
       walkDirichletEnergy G f :=
-    Finset.single_le_sum (fun z _ => Finset.sum_nonneg (fun w _ =>
-      mul_nonneg (walkEdgeIndicator_nonneg G z w) (sq_nonneg _))) (Finset.mem_univ u)
+    Finset.single_le_sum (s := (Finset.univ : Finset (Fin n)))
+      (fun z _ => Finset.sum_nonneg (fun w _ =>
+        mul_nonneg (walkEdgeIndicator_nonneg G z w) (sq_nonneg (f z-f w))))
+      (Finset.mem_univ u)
   simpa [walkEdgeIndicator,h] using h₁.trans h₂
 
 /-- An approximately stationary sequence of probability vectors on a
@@ -230,7 +232,7 @@ theorem tendsto_stationaryVertexMass_of_residual (G : RootedGraph n)
     rw [Real.sqrt_sq_eq_abs] at hh
     rw [Real.dist_eq,sub_zero]
     exact hh.trans_lt (by simpa [Real.dist_eq,abs_of_nonneg (Real.sqrt_nonneg _)]
-      using hK N hN)
+      using (hK N hN))
   have hall (u v : Fin n) : Tendsto (fun N => f N u-f N v) atTop (𝓝 0) := by
     have h := (SimpleGraph.reachable_iff_reflTransGen u v).mp
       (G.graph.property.preconnected u v)
@@ -258,12 +260,11 @@ theorem tendsto_stationaryVertexMass_of_residual (G : RootedGraph n)
       field_simp [ne_of_gt (walkDegree_pos G u)]
     simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hmul, hN,D]
   have ht := hsum.congr' he
-  have ht' := ht.add (tendsto_const_nhds (c := (1:ℝ)))
+  have ht' := ht.add (tendsto_const_nhds (x := (1:ℝ)))
   have ht'' := ht'.div_const D
   simp only [zero_add] at ht''
   have hlimit : Tendsto (fun N => f N v) atTop (𝓝 (1/D)) := by
     refine ht''.congr (fun N => ?_)
-    dsimp
     field_simp [ne_of_gt hD] <;> ring
   have hfinal := hlimit.const_mul (walkDegree G v)
   have heq (N : ℕ) : walkDegree G v*f N v = p N v := by
