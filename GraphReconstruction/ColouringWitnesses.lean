@@ -1,6 +1,7 @@
 module
 
 public import GraphReconstruction.Colouring
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 import Mathlib.Tactic
 
 /-!
@@ -179,5 +180,184 @@ theorem colouringProbability_triple_and_nonsingleton_le [DecidableEq V]
       simp [div_eq_mul_inv]
     _ ≤ _ := div_le_div_of_nonneg_right
       (Nat.cast_le.mpr I.card_le_univ) (by positivity)
+
+
+section GraphWitnesses
+
+variable [DecidableEq V]
+
+/-- A vertex has a singleton colour precisely when no other vertex has its colour. -/
+def singletonColourAt (ξ : V → C) (v : V) : Prop :=
+  ∀ w : V, ξ w = ξ v → w = v
+
+/-- The neighbours of z that belong to a prescribed set T. -/
+noncomputable def neighboursIn (G : SimpleGraph V) (T : Finset V) (z : V) : Finset V := by
+  classical
+  exact T.filter (G.Adj z)
+
+@[simp] theorem mem_neighboursIn (G : SimpleGraph V) (T : Finset V) (z x : V) :
+    x ∈ neighboursIn G T z ↔ x ∈ T ∧ G.Adj z x := by
+  classical
+  simp [neighboursIn]
+
+theorem neighboursIn_subset (G : SimpleGraph V) (T : Finset V) (z : V) :
+    neighboursIn G T z ⊆ T := fun _ hx => (mem_neighboursIn G T z _).mp hx |>.1
+
+/-- The failure of the outside-neighbourhood witness assertion for a fixed
+monochromatic triple in condition (iv) of Lemma 2.1. -/
+def badTripleWitness (G : SimpleGraph V) (T : Finset V) (ξ : V → C) : Prop :=
+  monochromatic ξ T ∧
+    ∃ z : V, z ∉ T ∧ (neighboursIn G T z).Nonempty ∧
+      ∀ y : V, y ∉ T → neighboursIn G T y = neighboursIn G T z →
+        ¬ singletonColourAt ξ y
+
+/-- For a fixed triple, at most eight different subsets need to be represented.
+For each realized nonempty subset we fix one outside vertex independently of
+the colouring. If that subset has no singleton witness, the fixed vertex
+must share its colour with another vertex. -/
+theorem colouringProbability_badTripleWitness_le
+    (G : SimpleGraph V) (T : Finset V) (hT : T.card = 3) :
+    colouringProbability {ξ : V → C | badTripleWitness G T ξ} ≤
+      8 * (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 3 := by
+  classical
+  obtain ⟨v₀, _⟩ : T.Nonempty := Finset.card_pos.mp (by omega)
+  let patterns : Finset (Finset V) := T.powerset.filter
+    (fun J => J.Nonempty ∧ ∃ z : V, z ∉ T ∧ neighboursIn G T z = J)
+  let pick : Finset V → V := fun J =>
+    if h : ∃ z : V, z ∉ T ∧ neighboursIn G T z = J then
+      Classical.choose h else v₀
+  have hpick (J : Finset V) (hJ : J ∈ patterns) :
+      pick J ∉ T ∧ neighboursIn G T (pick J) = J := by
+    have h := (Finset.mem_filter.mp hJ).2.2
+    dsimp only [pick]
+    rw [dif_pos h]
+    exact Classical.choose_spec h
+  let E : Finset V → Set (V → C) := fun J =>
+    {ξ | monochromatic ξ T ∧ ∃ w : V, w ≠ pick J ∧ ξ w = ξ (pick J)}
+  have hsub : {ξ : V → C | badTripleWitness G T ξ} ⊆
+      {ξ : V → C | ∃ J ∈ patterns, ξ ∈ E J} := by
+    intro ξ hξ
+    obtain ⟨hm, z, hz, hnonempty, hbad⟩ := hξ
+    let J := neighboursIn G T z
+    have hJ : J ∈ patterns := by
+      apply Finset.mem_filter.mpr
+      exact ⟨Finset.mem_powerset.mpr (neighboursIn_subset G T z),
+        hnonempty, z, hz, rfl⟩
+    have hns := hbad (pick J) (hpick J hJ).1 (hpick J hJ).2
+    have hex : ∃ w : V, w ≠ pick J ∧ ξ w = ξ (pick J) := by
+      unfold singletonColourAt at hns
+      push_neg at hns
+      obtain ⟨w, hw, hw'⟩ := hns
+      exact ⟨w, hw', hw⟩
+    exact ⟨J, hJ, hm, hex⟩
+  have hcard : patterns.card ≤ 8 := by
+    calc
+      _ ≤ T.powerset.card := Finset.card_filter_le _ _
+      _ = 8 := by rw [Finset.card_powerset, hT]; norm_num
+  calc
+    _ ≤ colouringProbability {ξ : V → C | ∃ J ∈ patterns, ξ ∈ E J} :=
+      colouringProbability_mono_event hsub
+    _ ≤ ∑ J ∈ patterns, colouringProbability (E J) :=
+      colouringProbability_biUnion_le patterns E
+    _ ≤ ∑ _J ∈ patterns, (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 3 := by
+      apply Finset.sum_le_sum
+      intro J hJ
+      exact colouringProbability_triple_and_nonsingleton_le T hT (hpick J hJ).1
+    _ = (patterns.card : ℚ) * ((Fintype.card V : ℚ) /
+        (Fintype.card C : ℚ) ^ 3) := by simp [nsmul_eq_mul]
+    _ ≤ 8 * ((Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 3) :=
+      mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hcard) (by positivity)
+    _ = _ := by ring
+
+/-- The union bound over all triples for the second assertion of condition (iv).
+The constant eight can be replaced by seven by counting nonempty subsets. -/
+theorem colouringProbability_exists_badTripleWitness_le (G : SimpleGraph V) :
+    colouringProbability {ξ : V → C | ∃ T ∈ (Finset.univ : Finset V).powersetCard 3,
+      badTripleWitness G T ξ} ≤
+      8 * ((Fintype.card V).choose 3 : ℚ) * (Fintype.card V : ℚ) /
+        (Fintype.card C : ℚ) ^ 3 := by
+  classical
+  let triples := (Finset.univ : Finset V).powersetCard 3
+  calc
+    _ ≤ ∑ T ∈ triples, colouringProbability {ξ : V → C | badTripleWitness G T ξ} :=
+      colouringProbability_biUnion_le triples _
+    _ ≤ ∑ _T ∈ triples, 8 * (Fintype.card V : ℚ) / (Fintype.card C : ℚ) ^ 3 := by
+      apply Finset.sum_le_sum
+      intro T hT
+      exact colouringProbability_badTripleWitness_le G T (Finset.mem_powersetCard.mp hT).2
+    _ = _ := by
+      simp only [triples, Finset.sum_const, Finset.card_powersetCard, Finset.card_univ,
+        nsmul_eq_mul]
+      ring
+
+/-- A prescribed triple has a vertex with no neighbour outside the triple. -/
+def badTripleNoOutside (G : SimpleGraph V) (T : Finset V) (ξ : V → C) : Prop :=
+  monochromatic ξ T ∧ ∃ v ∈ T, ∀ w : V, G.Adj v w → w ∈ T
+
+/-- The first assertion of condition (iv). Fix one neighbour for each
+vertex before sampling the colours. A bad triple must contain one of
+these fixed adjacent pairs. There are at most n² such triples. -/
+theorem colouringProbability_exists_badTripleNoOutside_le
+    (G : SimpleGraph V) (hG : G.Connected) [Nontrivial V] :
+    colouringProbability {ξ : V → C | ∃ T ∈ (Finset.univ : Finset V).powersetCard 3,
+      badTripleNoOutside G T ξ} ≤
+      (Fintype.card V : ℚ) ^ 2 / (Fintype.card C : ℚ) ^ 2 := by
+  classical
+  let p : V → V := fun v =>
+    Classical.choose (hG.preconnected.exists_adj_of_nontrivial v)
+  have hp (v : V) : G.Adj v (p v) :=
+    Classical.choose_spec (hG.preconnected.exists_adj_of_nontrivial v)
+  have hne (v : V) : v ≠ p v := fun h => by
+    have hh := hp v
+    rw [← h] at hh
+    exact G.loopless.irrefl v hh
+  let I : Finset (V × V) := Finset.univ.filter
+    (fun q => q.2 ≠ q.1 ∧ q.2 ≠ p q.1)
+  let E : V × V → Set (V → C) := fun q =>
+    {ξ | monochromatic ξ ({q.1, p q.1, q.2} : Finset V)}
+  have hsub : {ξ : V → C | ∃ T ∈ (Finset.univ : Finset V).powersetCard 3,
+      badTripleNoOutside G T ξ} ⊆ {ξ : V → C | ∃ q ∈ I, ξ ∈ E q} := by
+    intro ξ hξ
+    obtain ⟨T, hT, hm, v, hv, hbad⟩ := hξ
+    have hcard := (Finset.mem_powersetCard.mp hT).2
+    have hpv : p v ∈ T := hbad (p v) (hp v)
+    have hpair : ({v, p v} : Finset V).card = 2 := by simp [hne v]
+    obtain ⟨z, hzT, hzpair⟩ := Finset.exists_mem_notMem_of_card_lt_card
+      (s := ({v, p v} : Finset V)) (t := T) (by omega)
+    have hz : z ≠ v ∧ z ≠ p v := by
+      simpa using hzpair
+    refine ⟨(v, z), by simp [I, hz], ?_⟩
+    change monochromatic ξ ({v, p v, z} : Finset V)
+    intro a b ha hb
+    have hs : ({v, p v, z} : Finset V) ⊆ T := by
+      intro x hx
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      rcases hx with rfl | rfl | rfl
+      · exact hv
+      · exact hpv
+      · exact hzT
+    exact hm (hs ha) (hs hb)
+  have hcard : I.card ≤ Fintype.card V * Fintype.card V := by
+    simpa only [Fintype.card_prod] using I.card_le_univ
+  calc
+    _ ≤ colouringProbability {ξ : V → C | ∃ q ∈ I, ξ ∈ E q} :=
+      colouringProbability_mono_event hsub
+    _ ≤ ∑ q ∈ I, colouringProbability (E q) := colouringProbability_biUnion_le I E
+    _ = ∑ _q ∈ I, 1 / (Fintype.card C : ℚ) ^ 2 := by
+      apply Finset.sum_congr rfl
+      intro q hq
+      have h := (Finset.mem_filter.mp hq).2
+      have htriple : ({q.1, p q.1, q.2} : Finset V).card = 3 := by
+        simp [hne q.1, h.1.symm, h.2.symm]
+      rw [E, colouringProbability_monochromatic _
+        (Finset.card_pos.mp (by omega)), htriple]
+      norm_num
+    _ = (I.card : ℚ) / (Fintype.card C : ℚ) ^ 2 := by
+      simp [div_eq_mul_inv]
+    _ ≤ _ := by
+      apply div_le_div_of_nonneg_right _ (by positivity)
+      exact_mod_cast (show I.card ≤ (Fintype.card V) ^ 2 from by simpa [pow_two] using hcard)
+
+end GraphWitnesses
 
 end GraphReconstruction

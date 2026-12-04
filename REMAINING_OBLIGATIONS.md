@@ -10,7 +10,7 @@ is claimed.
 | --- | --- | --- |
 | Definition 1 | Risk.lean; ObservationLaw.lean (candidate) | Check the construction of the actual walk and colour-record measures; identify individual finite word probabilities with matrix products, and prove stationary frequencies. Candidate proofs now include the fixed-colouring prefix law, mixture identity, uniqueness from finite prefixes, path probability recursion, and summation over compatible paths. |
 | Lemma 2.1(i) | Colouring.lean | Already has the monochromatic quadruple bound. |
-| Lemma 2.1(ii)–(iv) | ColouringWitnesses.lean (candidate) | Check the disjoint-event and triple-witness estimates; assemble all neighbour collision estimates, including the common-neighbour leaf bound. |
+| Lemma 2.1(ii)–(iv) | ColouringWitnesses.lean (candidate) | Check the disjoint-event estimates and the two global bounds for condition (iv); assemble the remaining neighbour collision estimates for (ii)–(iii), including the common-neighbour leaf bound. |
 | Proposition 2.2, Steps 1–3 | ReconstructionAlgebra.lean; SmallClassRecovery.lean (candidate) | Check the rank-one gcd test, simultaneous recovery theorem for three-vertex subsets, and uniqueness of group weights; connect these to actual graph word probabilities and complete the two-vertex and multiplicity cases. |
 | Proposition 2.2, Steps 4–5 | ReconstructionAlgebra.lean; SmallClassRecovery.lean (candidate) | Connect the weighted pairings to stationary word probabilities and prove the full graph isomorphism statement. |
 | Section 3.1 | LowerBoundFamily.lean (candidate) | Check the explicit graph and connectedness proof; check the cardinality and degree formulas and the nonisomorphism proof using identical-neighbourhood classes; transport the graphs to Fin n. |
@@ -36,3 +36,5 @@ The additional candidate developments prove the recursion for the probability of
 New direct algebraic proofs in SmallClassRecovery.lean cover the manuscript's rank-one gcd test and the uniqueness of group weights using at most two singleton-neighbour witnesses. These do not replace the remaining end-to-end graph reconstruction theorem.
 
 The explicit lower-bound family now has candidate proofs of the cardinalities of plus and minus identical-neighbourhood classes, their isomorphism invariance, and pairwise nonisomorphism under the manuscript's parameter inequalities. This still needs to be checked and transported to the actual rooted graph type in the risk definition.
+
+ColouringWitnesses.lean now contains candidate proofs for both assertions of condition (iv), with a harmless constant eight in the second assertion rather than seven. The estimates for conditions (ii) and (iii) still require formalisation.
