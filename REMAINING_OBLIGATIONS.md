@@ -13,7 +13,7 @@ is claimed.
 | Lemma 2.1(ii)–(iv) | ColouringWitnesses.lean (candidate) | Check the disjoint-event and triple-witness estimates; assemble all neighbour collision estimates, including the common-neighbour leaf bound. |
 | Proposition 2.2, Steps 1–3 | ReconstructionAlgebra.lean; SmallClassRecovery.lean (candidate) | Check the rank-one gcd test, simultaneous recovery theorem for three-vertex subsets, and uniqueness of group weights; connect these to actual graph word probabilities and complete the two-vertex and multiplicity cases. |
 | Proposition 2.2, Steps 4–5 | ReconstructionAlgebra.lean; SmallClassRecovery.lean (candidate) | Connect the weighted pairings to stationary word probabilities and prove the full graph isomorphism statement. |
-| Section 3.1 | LowerBoundFamily.lean (candidate) | Check the explicit graph and connectedness proof; check the cardinality and degree formulas, prove nonisomorphism and transport to Fin n. |
+| Section 3.1 | LowerBoundFamily.lean (candidate) | Check the explicit graph and connectedness proof; check the cardinality and degree formulas and the nonisomorphism proof using identical-neighbourhood classes; transport the graphs to Fin n. |
 | Section 3.2 | Switching.lean; Colouring.lean; LowerBoundFamily.lean (candidate) | Equality of the actual record laws after conditioning; size-biased identity; full second-moment estimate. |
 | Section 3.3 | Rates.lean; Risk.lean | Transfer the estimates to the actual minimax risk, including the limit-one lower bound. |
 
@@ -34,3 +34,5 @@ The next batch adds source proofs of the finite-prefix pushforward identity, mix
 The additional candidate developments prove the recursion for the probability of an initial path of the actual walk and the sum over compatible paths for each finite colour word. The finite three-vertex subset-family permutation theorem directly addresses Step 2 of Proposition 2.2; the finite checks use `decide`, not `native_decide`. They require compiler verification before certification.
 
 New direct algebraic proofs in SmallClassRecovery.lean cover the manuscript's rank-one gcd test and the uniqueness of group weights using at most two singleton-neighbour witnesses. These do not replace the remaining end-to-end graph reconstruction theorem.
+
+The explicit lower-bound family now has candidate proofs of the cardinalities of plus and minus identical-neighbourhood classes, their isomorphism invariance, and pairwise nonisomorphism under the manuscript's parameter inequalities. This still needs to be checked and transported to the actual rooted graph type in the risk definition.
