@@ -68,6 +68,8 @@ Mathlib is pinned at
 | Section 3.2 | Equality of finite colour-word probabilities under an abstract monochromatic four-vertex switch in [Switching.lean](GraphReconstruction/Switching.lean), and the joint probability for intersecting four-element sets in [Colouring.lean](GraphReconstruction/Colouring.lean) |
 | Sections 3.2–3.3 | The scalar rate bounds and their limits above and below the threshold in [Rates.lean](GraphReconstruction/Rates.lean) |
 
+See [remaining obligations](REMAINING_OBLIGATIONS.md) for the manuscript-aligned work list and candidate source status. The new candidate modules are checked separately by CI and are not yet certified.
+
 The actual coloured-walk observation law, full colouring lemma, end-to-end
 graph recovery, explicit lower-bound graph family, and final assembly of
 Theorem 1.1 remain in progress.

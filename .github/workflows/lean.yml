@@ -1,0 +1,52 @@
+name: Lean verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verified-library:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@498ce7030982ff0e0cecd98a8f5a7c90615b4e41
+        with:
+          build: "true"
+          use-mathlib-cache: "true"
+          axiom-audit: "true"
+          axiom-audit-root: GraphReconstruction
+          axiom-audit-allow: propext,Classical.choice,Quot.sound
+          test: "false"
+          lint: "false"
+      - name: Check pinned configuration
+        run: git diff --exit-code -- lean-toolchain lakefile.toml lake-manifest.json
+  candidate-proofs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@498ce7030982ff0e0cecd98a8f5a7c90615b4e41
+        with:
+          build: "true"
+          use-mathlib-cache: "true"
+          test: "false"
+          lint: "false"
+      - name: Check candidate modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in GraphReconstruction/ColouringWitnesses.lean GraphReconstruction/SmallClassRecovery.lean GraphReconstruction/LowerBoundFamily.lean; do
+            lake env lean "$file" 2>&1 | tee "$(basename "$file").log"
+            if grep -E "declaration uses 'sorry'|sorryAx" "$(basename "$file").log"; then exit 1; fi
+          done
+      - name: Preserve candidate logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: candidate-proof-logs
+          path: "*.lean.log"
