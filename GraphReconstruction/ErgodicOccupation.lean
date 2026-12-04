@@ -56,7 +56,7 @@ theorem stationaryVertexMass_detailedBalance (G : RootedGraph n) (u v : Fin n) :
     walkEdgeIndicator_symm G v u]
   unfold stationaryVertexMass
   field_simp [ne_of_gt (walkDegree_pos G u), ne_of_gt (walkDegree_pos G v),
-    ne_of_gt (totalWalkDegree_pos G)] <;> ring
+    ne_of_gt (totalWalkDegree_pos G)]
 
 theorem stationaryVertexMass_stationary (G : RootedGraph n) (v : Fin n) :
     ∑ u : Fin n, stationaryVertexMass G u * actualTransitionMatrix G u v =

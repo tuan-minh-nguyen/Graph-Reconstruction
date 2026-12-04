@@ -254,8 +254,8 @@ theorem initialWordEndMass_eq_matrix {C : Type*} [DecidableEq C]
     rw [hfirst]
     by_cases h : G.root = v
     · subst v
-      simp [colourWordMatrix, initialWordTail, colourIndicator, Matrix.diagonal_apply]
-    · simp [colourWordMatrix, initialWordTail, colourIndicator, Matrix.diagonal_apply,h]
+      simp [colourWordMatrix, initialWordTail, colourIndicator]
+    · simp [colourWordMatrix, initialWordTail, colourIndicator,h]
   | succ t ih =>
     rw [initialWordEndMass_succ, initialWordMatrix_succ]
     unfold colourIndicator

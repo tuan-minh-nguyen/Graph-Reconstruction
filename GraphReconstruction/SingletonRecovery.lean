@@ -183,7 +183,7 @@ theorem unitOrderedColourEdges_witness (G : RootedGraph n) (ξ : VertexColouring
   have hs : (∑ u ∈ colourClass ξ a, neighbourColourCount G ξ u b)=1 := h
   have hex : ∃ u ∈ colourClass ξ a, neighbourColourCount G ξ u b≠0 := by
     by_contra hn
-    push_neg at hn
+    push Not at hn
     have hz := Finset.sum_eq_zero hn
     omega
   obtain ⟨u,hu,hne⟩ := hex

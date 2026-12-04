@@ -179,7 +179,7 @@ theorem empiricalWordFrequency_extension_ae (G : RootedGraph n) {k : ℕ}
     refine h.congr' ?_
     filter_upwards [eventually_ge_atTop (1:ℕ)] with N hN
     push_cast
-    field_simp [show (N:ℝ) ≠ 0 by positivity] <;> ring
+    field_simp [show (N:ℝ) ≠ 0 by positivity]
   have hh := hres.mul hfac
   simp only [zero_mul] at hh
   refine hh.congr' ?_
@@ -191,7 +191,7 @@ theorem empiricalWordFrequency_extension_ae (G : RootedGraph n) {k : ℕ}
   calc
     _ = (∑ i ∈ Finset.range (N+k),
         historyResidual G (wordHistoryMultiplier w) (fun _ => v) i x)/(N:ℝ) := by
-      field_simp [he,show (N:ℝ) ≠ 0 by positivity] <;> ring
+      field_simp [he,show (N:ℝ) ≠ 0 by positivity]
     _ = _ := wordExtension_residual_sum G w v x N
 
 /-- Stationary probability of a particular finite vertex path. -/
@@ -388,7 +388,7 @@ theorem measurableSet_wordFrequency_tendsto {k : ℕ} (a : InitialPath C k) (p :
   have he : {x : ℕ → C | Tendsto (fun N => empiricalWordFrequency x N a) atTop (𝓝 p)} =
       ⋂ r : ℕ, ⋃ K : ℕ, ⋂ N : ℕ, ⋂ (_ : K ≤ N), E r N := by
     ext x
-    simp only [Set.mem_setOf_eq,Set.mem_iInter,Set.mem_iUnion]
+    simp only [Set.mem_ofPred_eq,Set.mem_iInter,Set.mem_iUnion]
     constructor
     · intro h r
       obtain ⟨K,hK⟩ := Metric.tendsto_atTop.mp h _ (show 0 < 1/((r:ℝ)+1) by positivity)

@@ -276,7 +276,7 @@ theorem familyPlusAdjacency_blocks (k : Fin 4 → ℕ) (t : ℕ)
       Matrix.fromBlocks_apply₂₂, Matrix.of_apply, Matrix.transpose_apply, Matrix.zero_apply,
       graphAdjacencyArray, SimpleGraph.comap_adj, plusSplitEquiv_selected, plusSplitEquiv_right,
       plusIncidence, lowerBoundGraph, familyIncidence, if_false]
-  all_goals first | rfl | exact plusIncidence_cast_indicator _ _ | simp [plusSplitEquiv,plusRearrange,lowerBoundGraph]
+  all_goals first | rfl | exact plusIncidence_cast_indicator _ _ | simp [plusSplitEquiv,plusRearrange]
 
 /-- In the common representation the adjacency of G_(t+1) is the switched
 incidence block, with precisely the same lower-right block as G_t. -/

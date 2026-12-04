@@ -127,7 +127,7 @@ theorem colouringProbability_pair_and_match (u v x w : V)
       colouringProbability_prescribe_fresh _ x w hxw hi
     _ = _ := by
       rw [colouringProbability_equal_pair u v huv]
-      field_simp [show (Fintype.card C : ℚ) ≠ 0 by positivity] <;> ring
+      field_simp [show (Fintype.card C : ℚ) ≠ 0 by positivity]
 
 /-- Three prescribed equalities in which x and then y are fresh vertices. -/
 theorem colouringProbability_pair_and_two_matches (u v x y w z : V)
@@ -144,13 +144,13 @@ theorem colouringProbability_pair_and_two_matches (u v x y w z : V)
         (Fintype.card C : ℚ) := colouringProbability_prescribe_fresh _ y z hyz hi
     _ = _ := by
       rw [colouringProbability_pair_and_match u v x w huv hxu hxv hxw]
-      field_simp [show (Fintype.card C : ℚ) ≠ 0 by positivity] <;> ring
+      field_simp [show (Fintype.card C : ℚ) ≠ 0 by positivity]
 
 theorem not_singletonColourAt_iff (ξ : V → C) (x : V) :
     ¬ singletonColourAt ξ x ↔ ∃ w : V, w ≠ x ∧ ξ w = ξ x := by
   classical
   unfold singletonColourAt
-  push_neg
+  push Not
   simp only [and_comm]
 
 /-- A fixed vertex fails to have a singleton colour with probability at most n/m. -/
@@ -186,7 +186,7 @@ theorem colouringProbability_pair_and_nonsingleton_le (u v x : V)
   have he : {ξ : V → C | ξ u = ξ v ∧ ¬ singletonColourAt ξ x} =
       {ξ : V → C | ∃ w ∈ I, ξ ∈ E w} := by
     ext ξ
-    simp only [Set.mem_setOf_eq, not_singletonColourAt_iff, I,
+    simp only [Set.mem_ofPred_eq, not_singletonColourAt_iff, I,
       Finset.mem_erase, Finset.mem_univ, and_true, E]
     constructor
     · rintro ⟨h, w, hw, hw'⟩
@@ -502,7 +502,7 @@ theorem colouringProbability_noUniqueColour_le (N : Finset V) (hN : N.Nonempty) 
   · obtain ⟨w, he⟩ := Finset.card_eq_one.mp h1
     have hempty : {ξ : V → C | ¬ hasUniqueColourIn N ξ} = ∅ := by
       ext ξ
-      simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false]
+      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false]
       have h : hasUniqueColourIn N ξ := by
         refine ⟨w, by simp [he], ?_⟩
         intro z hz _

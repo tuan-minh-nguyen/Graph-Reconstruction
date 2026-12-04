@@ -143,7 +143,7 @@ theorem colouringProbability_triple_and_match_le [DecidableEq V]
     have hevent : {ξ : V → C | monochromatic ξ T ∧ ξ w = ξ z} =
         {ξ : V → C | monochromatic ξ T ∧ monochromatic ξ ({w, z} : Finset V)} := by
       ext ξ
-      simp only [Set.mem_setOf_eq, monochromatic_pair_iff]
+      simp only [Set.mem_ofPred_eq, monochromatic_pair_iff]
     have hp : ({w, z} : Finset V).card = 2 := by simp [hwz]
     rw [hevent, colouringProbability_monochromatic_disjoint T _
       (Finset.card_pos.mp (by omega)) ⟨w, by simp⟩ hd, hT, hp]
@@ -160,7 +160,7 @@ theorem colouringProbability_triple_and_nonsingleton_le [DecidableEq V]
   have hevent : {ξ : V → C | monochromatic ξ T ∧ ∃ w : V, w ≠ z ∧ ξ w = ξ z} =
       {ξ : V → C | ∃ w ∈ I, ξ ∈ E w} := by
     ext ξ
-    simp only [Set.mem_setOf_eq, I, Finset.mem_erase, Finset.mem_univ, and_true, E]
+    simp only [Set.mem_ofPred_eq, I, Finset.mem_erase, Finset.mem_univ, and_true, E]
     constructor
     · rintro ⟨h, w, hw, heq⟩
       exact ⟨w, hw, h, heq⟩
@@ -244,7 +244,7 @@ theorem colouringProbability_badTripleWitness_le
     have hns := hbad (pick J) (hpick J hJ).1 (hpick J hJ).2
     have hex : ∃ w : V, w ≠ pick J ∧ ξ w = ξ (pick J) := by
       unfold singletonColourAt at hns
-      push_neg at hns
+      push Not at hns
       obtain ⟨w, hw, hw'⟩ := hns
       exact ⟨w, hw', hw⟩
     exact ⟨J, hJ, hm, hex⟩

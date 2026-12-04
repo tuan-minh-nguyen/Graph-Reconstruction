@@ -236,7 +236,7 @@ theorem goodTriple_outside_and_witness (G : RootedGraph n)
   constructor
   · intro u hu
     by_contra hn
-    push_neg at hn
+    push Not at hn
     have hbad : badTripleNoOutside G.graph.val T ξ :=
       ⟨hm,u,hu,fun v hv => by
         by_contra hvt

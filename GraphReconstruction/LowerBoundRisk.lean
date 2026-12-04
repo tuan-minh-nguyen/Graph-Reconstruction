@@ -245,7 +245,7 @@ theorem graphReconstructionRisk_ge_of_consecutive
   have hdiv : 1-R ≤ (1+(L:ℝ)*((L:ℝ)*δ))/(L:ℝ) :=
     (le_div_iff₀ hL').mpr (by simpa [mul_comm] using hlow.trans hsum')
   have heq : (1+(L:ℝ)*((L:ℝ)*δ))/(L:ℝ) = 1/(L:ℝ)+(L:ℝ)*δ := by
-    field_simp [ne_of_gt hL'] <;> ring
+    field_simp [ne_of_gt hL']
   rw [heq] at hdiv
   change 1-1/(L:ℝ)-(L:ℝ)*δ ≤ R
   linarith only [hdiv]

@@ -257,7 +257,7 @@ theorem walkTrajectory_prefix_zero (G : RootedGraph n)
       if x = (fun _ => G.root) then 1 else 0 := by
   classical
   rw [walkTrajectory_prefix, Kernel.partialTraj_self, Kernel.id_apply]
-  simp [Measure.dirac_apply, Set.indicator, eq_comm]
+  simp [Set.indicator, eq_comm]
 
 /-- The probability of an initial path of length t+1 is the probability of
 its restriction to 0,...,t multiplied by the one-step transition probability. -/

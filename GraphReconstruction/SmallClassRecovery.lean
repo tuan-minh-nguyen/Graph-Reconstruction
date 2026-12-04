@@ -273,7 +273,7 @@ theorem groupWeights_unique_of_card_le_three
   by_contra hne
   have hne' : ∃ u, w u ≠ w' u := by
     by_contra hn
-    push_neg at hn
+    push Not at hn
     exact hne (funext hn)
   let D : Finset U := Finset.univ.filter (fun u => w u ≠ w' u)
   have hD : D.Nonempty := by
@@ -289,7 +289,7 @@ theorem groupWeights_unique_of_card_le_three
   have hwitness (u : U) (hu : u ∈ R) : ∃ b ∈ B v, b ∉ B u := by
     have h₁ := Finset.mem_erase.mp hu
     by_contra hn
-    push_neg at hn
+    push Not at hn
     have heq : B v = B u := Finset.eq_of_subset_of_card_le hn (hmax u h₁.2)
     exact h₁.1 (hinj heq).symm
   obtain ⟨a, ha⟩ := hB v
@@ -420,7 +420,7 @@ theorem gcd_aggregate_counts_of_rank_one
     calc
       _ = ∑ _u : U, counts u₀ b := Finset.sum_congr rfl
         (fun u _ => congrFun (hcounts u u₀).2 b)
-      _ = _ := by simp [nsmul_eq_mul]
+      _ = _ := by simp
   rw [Finset.gcd_congr rfl (fun b _ => htotal b)]
   exact gcd_scaled_counts_of_one _ _ (hone u₀)
 

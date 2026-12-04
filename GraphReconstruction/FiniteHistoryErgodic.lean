@@ -245,7 +245,7 @@ theorem historyResidual_average_sq_le (G : RootedGraph n)
   calc
     _ ≤ ((N:ℝ)⁻¹)^2 * (N:ℝ) :=
       mul_le_mul_of_nonneg_left (historyResidual_sum_sq_le G H v hH N) (sq_nonneg _)
-    _ = _ := by field_simp [ne_of_gt hn] <;> ring
+    _ = _ := by field_simp [ne_of_gt hn]
 
 
 /-- Integrability of the square of the residual average. -/
@@ -322,7 +322,7 @@ theorem historyResidual_ae_tendsto_squares (G : RootedGraph n)
       refine hscaled.congr (fun k => ?_)
       dsimp [b,Function.comp_def]
       push_cast
-      field_simp [ne_of_gt hε, show (k:ℝ)+1 ≠ 0 by positivity] <;> ring
+      field_simp [ne_of_gt hε, show (k:ℝ)+1 ≠ 0 by positivity]
     have hle (k : ℕ) : walkTrajectory G (E k) ≤ ENNReal.ofReal (b k) := by
       have h := historyResidual_average_tail_le G H v hH
         (N := (k+1)^2) (by positivity) hε
@@ -424,7 +424,7 @@ theorem average_tendsto_zero_of_squares (a : ℕ → ℝ)
       _ = _ := by
         dsimp [M]
         push_cast
-        field_simp [ne_of_gt hkreal] <;> ring
+        field_simp [ne_of_gt hkreal]
   have hmain : |S M|/(N:ℝ) ≤ |S M/(M:ℝ)| := by
     rw [abs_div,abs_of_pos hMreal]
     exact div_le_div_of_nonneg_left (abs_nonneg _) hMreal hMleN

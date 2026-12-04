@@ -231,11 +231,11 @@ private theorem pairSpace_test_separates (w : U → ℝ) (S : I → Finset U)
         by_cases hu : u∈S i <;> by_cases hv : v∈S i
         · exact (hi (by simp [hu,hv])).elim
         · simp only [classSubsetIndicator,hu,hv,if_true,if_false,mul_one,mul_zero,
-            zero_mul,add_zero,zero_add] at hp'
+            zero_mul,add_zero] at hp'
           have hu' := (mul_eq_zero.mp hp').resolve_left (ne_of_gt (hw u))
           exact ⟨hu',by linarith only [hsum',hu']⟩
         · simp only [classSubsetIndicator,hu,hv,if_true,if_false,mul_one,mul_zero,
-            zero_mul,add_zero,zero_add] at hp'
+            zero_mul,zero_add] at hp'
           have hv' := (mul_eq_zero.mp hp').resolve_left (ne_of_gt (hw v))
           exact ⟨by linarith only [hsum',hv'],hv'⟩
         · exact (hi (by simp [hu,hv])).elim

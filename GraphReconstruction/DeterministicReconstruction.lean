@@ -39,7 +39,7 @@ theorem internalBoolAdjacency_diag (G : RootedGraph n) (ξ : VertexColouring n m
     (a : Fin (m:ℕ)) (u : ColourVertices ξ a) :
     internalBoolAdjacency G ξ a u u=false := by
   classical
-  simp [internalBoolAdjacency,G.graph.val.loopless.irrefl]
+  simp [internalBoolAdjacency]
 
 theorem internalBoolAdjacency_degree (G : RootedGraph n) (ξ : VertexColouring n m)
     (a : Fin (m:ℕ)) (u : ColourVertices ξ a) :

@@ -461,7 +461,6 @@ theorem selectionEvent_relative_joint {V C : Type*} [Fintype V] [DecidableEq V]
       calc
         _ = M ^ 6 / M ^ (7 - r) := by
           field_simp [ne_of_gt hM]
-          <;> ring
         _ = _ := (div_eq_iff (pow_ne_zero _ (ne_of_gt hM))).mpr (by
           rw [mul_comm, he])
     rw [hquot]

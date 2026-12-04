@@ -113,7 +113,7 @@ theorem singletonNeighbourSubset_weightedIntersection (G : RootedGraph n)
     neighbourColourCount_eq_singletonIndicator G ξ c hc,walkEdgeIndicator]
   by_cases h₁ : G.graph.val.Adj u.val (singletonVertex ξ b hb) <;>
     by_cases h₂ : G.graph.val.Adj u.val (singletonVertex ξ c hc) <;>
-    simp [h₁,h₂] <;> field_simp [ne_of_gt (walkDegree_pos G u.val)] <;> ring
+    simp [h₁,h₂] <;> field_simp [ne_of_gt (walkDegree_pos G u.val)]
 
 theorem colourDegreeSum_eq_zero_iff (G : RootedGraph n) (ξ : VertexColouring n m)
     (a : Fin (m:ℕ)) : colourDegreeSum G ξ a=0 ↔ (colourClass ξ a).card=0 := by

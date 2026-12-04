@@ -121,7 +121,7 @@ private theorem measurableSet_matchSet (B : Set (GraphClass n)) :
         ⋃ (_ : ¬ badReconstructionColouring G.graph.val ξ ∧ G.graph.isoClass∈B),
           {y : ColourRecord m | matchesShortWords G ξ y} := by
     ext y
-    simp only [matchSet,Set.mem_setOf_eq,Set.mem_iUnion,exists_prop]
+    simp only [matchSet,Set.mem_ofPred_eq,Set.mem_iUnion,exists_prop]
     constructor
     · rintro ⟨G,ξ,hgood,hm,hB⟩
       exact ⟨G,ξ,⟨hgood,hB⟩,hm⟩

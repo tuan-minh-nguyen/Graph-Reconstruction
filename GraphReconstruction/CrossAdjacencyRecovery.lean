@@ -112,7 +112,7 @@ theorem classAdjacency_test_pairing (G : RootedGraph n) (ξ : VertexColouring n 
     | none =>
       rw [crossTestWordMass,scaledStationaryListWordMass_three]
       simp_rw [classTest_some_eq_proportion]
-      simp only [classTest,one_mul,mul_one]
+      simp only [classTest,mul_one]
       apply (Finset.sum_coe_sort (colourClass ξ a)
         (fun u => neighbourColourProportion G ξ u c.val *
           ∑ v : ColourVertices ξ b, walkEdgeIndicator G u v.val)).trans
@@ -120,7 +120,7 @@ theorem classAdjacency_test_pairing (G : RootedGraph n) (ξ : VertexColouring n 
       intro u _
       rw [← neighbourColourCount_eq_sum_class]
       unfold neighbourColourProportion
-      field_simp [ne_of_gt (walkDegree_pos G u)] <;> ring
+      field_simp [ne_of_gt (walkDegree_pos G u)]
     | some d =>
       rw [crossTestWordMass,scaledStationaryListWordMass_four]
       simp_rw [classTest_some_eq_proportion,Finset.mul_sum]

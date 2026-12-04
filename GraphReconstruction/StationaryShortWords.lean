@@ -284,7 +284,7 @@ theorem scaledStationaryListWordMass_three (G : RootedGraph n) (ξ : Fin n → C
   rw [colourWordProbability_one_step]
   by_cases h : ξ v=b
   · simp only [h,if_true,neighbourColourProportion]
-    field_simp [ne_of_gt (walkDegree_pos G v)] <;> ring
+    field_simp [ne_of_gt (walkDegree_pos G v)]
   · simp [h]
 
 /-- The four-colour formula, expressed by the two middle vertices and the
