@@ -1,6 +1,6 @@
 # Remaining obligations for Theorem 1.1
 
-This document follows the current manuscript in `paper/main_graph_reconstruction.tex`.
+This document follows the current manuscript in `paper/main.tex`.
 The original five proof modules remain unchanged. The newly added modules
 are candidate sources: they are not imported by the default library until a
 compiler check and axiom audit succeed. No successful check of these candidates
