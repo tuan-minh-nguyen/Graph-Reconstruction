@@ -4,6 +4,8 @@ public import GraphReconstruction.ReconstructionAlgebra
 public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Fintype.Option
 public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Algebra.GCDMonoid.Finset
+public import Mathlib.Data.Finset.Max
 import Mathlib.Tactic
 
 /-!
@@ -251,5 +253,178 @@ theorem three_vertex_subset_family_unique {ι : Type*}
       rw [h'.1, h'.2] <;> simp
 
 end ThreeVertexSubsets
+
+
+section GroupWeights
+
+/-- Step 3 of Proposition 2.2: when there are at most three distinct nonempty
+sets of singleton neighbours, their weights are determined by the sums of
+weights in each pairwise intersection. The proof isolates a group whose set
+is maximal among the groups with unequal weights. -/
+theorem groupWeights_unique_of_card_le_three
+    {U C : Type*} [Fintype U] [DecidableEq U] [DecidableEq C]
+    (B : U → Finset C) (hcard : Fintype.card U ≤ 3)
+    (hB : ∀ u, (B u).Nonempty) (hinj : Function.Injective B)
+    (w w' : U → ℝ)
+    (hpair : ∀ b c : C,
+      (∑ u : U, if b ∈ B u ∧ c ∈ B u then w u else 0) =
+      ∑ u : U, if b ∈ B u ∧ c ∈ B u then w' u else 0) :
+    w = w' := by
+  classical
+  by_contra hne
+  have hne' : ∃ u, w u ≠ w' u := by
+    by_contra hn
+    push_neg at hn
+    exact hne (funext hn)
+  let D : Finset U := Finset.univ.filter (fun u => w u ≠ w' u)
+  have hD : D.Nonempty := by
+    obtain ⟨u, hu⟩ := hne'
+    exact ⟨u, by simp [D, hu]⟩
+  obtain ⟨v, hv, hmax⟩ := Finset.exists_max_image D (fun u => (B u).card) hD
+  let R := D.erase v
+  have hR : R.card ≤ 2 := by
+    have hDcard : D.card ≤ Fintype.card U := D.card_le_univ
+    have he := Finset.card_erase_add_one hv
+    change R.card + 1 = D.card at he
+    omega
+  have hwitness (u : U) (hu : u ∈ R) : ∃ b ∈ B v, b ∉ B u := by
+    have h₁ := Finset.mem_erase.mp hu
+    by_contra hn
+    push_neg at hn
+    have heq : B v = B u := Finset.eq_of_subset_of_card_le hn (hmax u h₁.2)
+    exact h₁.1 (hinj heq).symm
+  obtain ⟨a, ha⟩ := hB v
+  have hw : ∃ b c : C, b ∈ B v ∧ c ∈ B v ∧
+      ∀ u ∈ R, ¬ (b ∈ B u ∧ c ∈ B u) := by
+    have hcases : R.card = 0 ∨ R.card = 1 ∨ R.card = 2 := by omega
+    rcases hcases with h0 | h1 | h2
+    · have hR0 := Finset.card_eq_zero.mp h0
+      exact ⟨a, a, ha, ha, by simp [hR0]⟩
+    · obtain ⟨u, hu⟩ := Finset.card_eq_one.mp h1
+      obtain ⟨b, hb, hbu⟩ := hwitness u (by rw [hu]; simp)
+      refine ⟨b, b, hb, hb, ?_⟩
+      intro u' hu'
+      have he : u' = u := by simpa [hu] using hu'
+      subst u'
+      exact fun h => hbu h.1
+    · obtain ⟨u, u', _, hu⟩ := Finset.card_eq_two.mp h2
+      obtain ⟨b, hb, hbu⟩ := hwitness u (by rw [hu]; simp)
+      obtain ⟨c, hc, hcu⟩ := hwitness u' (by rw [hu]; simp)
+      refine ⟨b, c, hb, hc, ?_⟩
+      intro z hz
+      simp only [hu, Finset.mem_insert, Finset.mem_singleton] at hz
+      rcases hz with rfl | rfl
+      · exact fun h => hbu h.1
+      · exact fun h => hcu h.2
+  obtain ⟨b, c, hb, hc, hbc⟩ := hw
+  have hz : (∑ u : U, if b ∈ B u ∧ c ∈ B u then w u - w' u else 0) = 0 := by
+    calc
+      _ = (∑ u : U, if b ∈ B u ∧ c ∈ B u then w u else 0) -
+          (∑ u : U, if b ∈ B u ∧ c ∈ B u then w' u else 0) := by
+        rw [← Finset.sum_sub_distrib]
+        apply Finset.sum_congr rfl
+        intro u _
+        by_cases h : b ∈ B u ∧ c ∈ B u <;> simp [h]
+      _ = 0 := sub_eq_zero.mpr (hpair b c)
+  have hsingle : (∑ u : U, if b ∈ B u ∧ c ∈ B u then w u - w' u else 0) =
+      w v - w' v := by
+    calc
+      _ = (if b ∈ B v ∧ c ∈ B v then w v - w' v else 0) := by
+        apply Finset.sum_eq_single v
+        · intro u _ huv
+          by_cases hu : u ∈ D
+          · have huR : u ∈ R := Finset.mem_erase.mpr ⟨huv, hu⟩
+            exact if_neg (hbc u huR)
+          · have he : w u = w' u := by simpa [D] using hu
+            simp [he]
+        · intro hv'
+          exact (hv' (Finset.mem_univ v)).elim
+      _ = _ := if_pos ⟨hb, hc⟩
+  have hv' : w v ≠ w' v := (Finset.mem_filter.mp hv).2
+  exact hv' (sub_eq_zero.mp (hsingle.symm.trans hz))
+
+end GroupWeights
+
+section RankOneCounts
+
+/-- If every vertex has a neighbour colour appearing exactly once, equality
+of the normalized neighbour-count vectors forces equality of the degrees
+and of the unnormalized neighbour-count vectors. -/
+theorem degree_and_counts_eq_of_normalized_counts
+    {U C : Type*} (d : U → ℕ) (counts : U → C → ℕ)
+    (hd : ∀ u, 0 < d u) (hone : ∀ u, ∃ b, counts u b = 1)
+    (h : ∀ u v b, (counts u b : ℝ) / (d u : ℝ) =
+      (counts v b : ℝ) / (d v : ℝ)) :
+    ∀ u v, d u = d v ∧ counts u = counts v := by
+  have hle (u v : U) : d u ≤ d v := by
+    obtain ⟨b, hb⟩ := hone u
+    have hdu : (d u : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt (hd u))
+    have hdv : (d v : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt (hd v))
+    have hcross : (d v : ℝ) = (counts v b : ℝ) * (d u : ℝ) := by
+      simpa [hb] using (div_eq_div_iff hdu hdv).mp (h u v b)
+    have hn : d v = counts v b * d u := by exact_mod_cast hcross
+    have hpos : 1 ≤ counts v b := by
+      by_contra hn'
+      have hz : counts v b = 0 := by omega
+      rw [hz, zero_mul] at hn
+      exact (Nat.ne_of_gt (hd v)) hn
+    calc
+      d u = 1 * d u := by simp
+      _ ≤ counts v b * d u := Nat.mul_le_mul_right _ hpos
+      _ = d v := hn.symm
+  intro u v
+  have he := le_antisymm (hle u v) (hle v u)
+  refine ⟨he, ?_⟩
+  funext b
+  have hdv : (d v : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt (hd v))
+  have hb := h u v b
+  rw [he] at hb
+  have hcross := (div_eq_div_iff hdv hdv).mp hb
+  have heq : (counts u b : ℝ) = (counts v b : ℝ) :=
+    mul_right_cancel₀ hdv hcross
+  exact_mod_cast heq
+
+/-- A finite vector of counts with one entry equal to one has gcd one;
+after multiplying by the colour-class size the gcd is that size. -/
+theorem gcd_scaled_counts_of_one {C : Type*} [Fintype C]
+    (k : ℕ) (f : C → ℕ) (h : ∃ b, f b = 1) :
+    (Finset.univ : Finset C).gcd (fun b => k * f b) = k := by
+  obtain ⟨b, hb⟩ := h
+  apply Nat.dvd_antisymm
+  · have hh := Finset.gcd_dvd (s := (Finset.univ : Finset C))
+      (f := fun c => k * f c) (Finset.mem_univ b)
+    simpa [hb] using hh
+  · exact Finset.dvd_gcd (fun c _ => ⟨f c, rfl⟩)
+
+/-- The gcd test in Step 1 of Proposition 2.2. If the weighted Gram matrix
+has rank one and each vertex has a neighbour colour with count one,
+the gcd of the aggregate neighbour counts is the colour-class size. -/
+theorem gcd_aggregate_counts_of_rank_one
+    {U C : Type*} [Fintype U] [Fintype C] [Nonempty U]
+    (d : U → ℕ) (counts : U → C → ℕ)
+    (hd : ∀ u, 0 < d u)
+    (hsum : ∀ u, ∑ b, counts u b = d u)
+    (hone : ∀ u, ∃ b, counts u b = 1)
+    (hrank : (weightedGramMatrix (fun u => (d u : ℝ))
+      (fun u b => (counts u b : ℝ) / (d u : ℝ))).rank = 1) :
+    (Finset.univ : Finset C).gcd (fun b => ∑ u, counts u b) = Fintype.card U := by
+  classical
+  have hd' (u : U) : 0 < (d u : ℝ) := Nat.cast_pos.mpr (hd u)
+  have hq (u : U) : (∑ b : C, (counts u b : ℝ) / (d u : ℝ)) = 1 := by
+    rw [← Finset.sum_div, ← Nat.cast_sum, hsum u, div_self (ne_of_gt (hd' u))]
+  have he := (weightedGramMatrix_rank_eq_one_iff
+    (fun u => (d u : ℝ)) (fun u b => (counts u b : ℝ) / (d u : ℝ)) hd' hq).mp hrank
+  have hcounts := degree_and_counts_eq_of_normalized_counts d counts hd hone
+    (fun u v b => congrFun (he u v) b)
+  obtain ⟨u₀⟩ := ‹Nonempty U›
+  have htotal (b : C) : (∑ u : U, counts u b) = Fintype.card U * counts u₀ b := by
+    calc
+      _ = ∑ _u : U, counts u₀ b := Finset.sum_congr rfl
+        (fun u _ => congrFun (hcounts u u₀).2 b)
+      _ = _ := by simp [nsmul_eq_mul]
+  rw [Finset.gcd_congr rfl (fun b _ => htotal b)]
+  exact gcd_scaled_counts_of_one _ _ (hone u₀)
+
+end RankOneCounts
 
 end GraphReconstruction
