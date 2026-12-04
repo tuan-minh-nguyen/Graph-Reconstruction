@@ -32,7 +32,7 @@ independent auxiliary randomness, and minimax error are defined in
 monochromatic events are developed in
 [Colouring.lean](GraphReconstruction/Colouring.lean).
 
-## Theorem 1.1 — The colour threshold
+## Theorem 1.1
 
 Let $\mathcal R_{n,m}$ be the infimum over all measurable reconstruction rules
 of the worst-case probability of returning an incorrect isomorphism class,
