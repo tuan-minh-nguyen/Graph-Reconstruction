@@ -188,7 +188,7 @@ private theorem classSpan_test_separates (w : U → ℝ) (S : I → Finset U)
   funext u
   have h := hz u (Finset.mem_univ u)
   have h' := (mul_eq_zero.mp h).resolve_left (ne_of_gt (hw u))
-  exact (pow_eq_zero_iff (by decide : 2 ≠ 0)).mp h'
+  exact eq_zero_of_mul_self_eq_zero (by simpa only [pow_two] using h')
 
 private theorem pairSpace_test_separates (w : U → ℝ) (S : I → Finset U)
     (hw : ∀ u, 0<w u) (hU : Fintype.card U≤2)
@@ -226,8 +226,7 @@ private theorem pairSpace_test_separates (w : U → ℝ) (S : I → Finset U)
             linarith only [hp']
           have hu : x u=0 := (mul_eq_zero.mp hprod).resolve_left (sub_ne_zero.mpr hwuv)
           exact ⟨hu,by linarith only [hsum',hu]⟩
-      · push_neg at hsame
-        obtain ⟨i,hi⟩ := hsame
+      · obtain ⟨i,hi⟩ := not_forall.mp hsame
         have hp' := hp i
         by_cases hu : u∈S i <;> by_cases hv : v∈S i
         · exact (hi (by simp [hu,hv])).elim

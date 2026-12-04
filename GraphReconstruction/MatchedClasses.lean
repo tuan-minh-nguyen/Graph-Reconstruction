@@ -112,8 +112,7 @@ theorem exists_matchedColourClass (G H : RootedGraph n) (ξ η : VertexColouring
     calc
       _ = colourDegreeSum G ξ a := by
         unfold colourDegreeSum
-        rw [← Finset.sum_coe_sort]
-        rfl
+        rw [← Finset.sum_coe_sort] <;> rfl
       _ = colourDegreeSum H η a := hS a
       _ = ∑ v : ColourVertices η a, walkDegree H v.val := by
         unfold colourDegreeSum

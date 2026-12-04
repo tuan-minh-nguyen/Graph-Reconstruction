@@ -1,0 +1,13 @@
+module
+
+import GraphReconstruction.MainTheorem
+
+#print axioms GraphReconstruction.colourThreshold
+#print axioms GraphReconstruction.colourThreshold_iff
+#print axioms GraphReconstruction.graphReconstructionRiskAt_upper
+#print axioms GraphReconstruction.graphReconstructionRiskAt_tendsto_one
+#print axioms GraphReconstruction.shortWordDataDeterminesGraph
+#print axioms GraphReconstruction.empiricalColourWordFrequency_ae_record
+#print axioms GraphReconstruction.colouringProbability_badReconstructionColouring_le
+#print axioms GraphReconstruction.familyBiasedRecordMeasure_eq
+#print axioms GraphReconstruction.fourSelection_countDensity_variance_le

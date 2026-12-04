@@ -55,6 +55,29 @@ jobs:
             if grep -E "declaration uses 'sorry'|sorryAx" "$(basename "$file").log"; then failed=1; fi
           done
           exit "$failed"
+      - name: Audit transitive axioms of manuscript theorems
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean GraphReconstruction/ManuscriptAudit.lean 2>&1 | tee ManuscriptAudit.lean.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path("GraphReconstruction/ManuscriptAudit.lean").read_text()
+          expected = re.findall(r"^#print axioms (\S+)", source, re.M)
+          log = Path("ManuscriptAudit.lean.log").read_text()
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for name in expected:
+              pattern = r"'" + re.escape(name) + r"'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)"
+              match = re.search(pattern, log)
+              if not match:
+                  raise SystemExit(f"Missing axiom audit output for {name}")
+              axioms = {x.strip() for x in (match.group(1) or "").split(",") if x.strip()}
+              unexpected = axioms - allowed
+              if unexpected:
+                  raise SystemExit(f"Unexpected axioms for {name}: {sorted(unexpected)}")
+          print(f"Checked transitive axioms of {len(expected)} declarations.")
+          PY
       - name: Preserve candidate logs
         if: always()
         uses: actions/upload-artifact@v4

@@ -48,8 +48,9 @@ all starting vertices. Then, for every sequence of positive integers $m=m(n)$,
 
 Moreover, if $m(n)/n^{4/3}\to0$, then $\mathcal R_{n,m(n)}\to1$.
 
-The complete theorem has not yet been formalised. The current library proves
-supporting results used in its upper and lower bounds.
+The full theorem has been assembled in candidate source form in
+[MainTheorem.lean](GraphReconstruction/MainTheorem.lean), including both
+limit statements. It has not yet passed compilation or the axiom audit.
 
 ## Verification
 
@@ -70,11 +71,11 @@ Mathlib is pinned at
 
 See [remaining obligations](REMAINING_OBLIGATIONS.md) for the manuscript-aligned work list and candidate source status. The new candidate modules are checked separately by CI and are not yet certified.
 
-The actual coloured-walk observation law, full colouring lemma, end-to-end
-graph recovery, explicit lower-bound graph family, and final assembly of
-Theorem 1.1 remain in progress.
-There are no `sorry`, `admit`, or additional `axiom` declarations in the
-current library.
+The candidate sources cover the actual observation law, colouring lemma,
+finite-word ergodic theorem, deterministic graph reconstruction, lower-bound
+family and final theorem. They are intentionally outside the default library
+until the candidate build and [transitive axiom audit](GraphReconstruction/ManuscriptAudit.lean)
+succeed. Source-level completeness is not a certification of the proofs.
 
 ### Reproducing the checks
 
