@@ -67,8 +67,6 @@ Mathlib is pinned at
 - Theorem 1.1 (colour threshold): **verified**.
 - Lemma 2.1 (good-colouring bound): **verified**.
 - Proposition 2.2 (deterministic reconstruction): **verified**.
-- Actual finite colour-word ergodic theorem: **verified**.
-- Explicit lower-bound graph family, biased laws and variance estimates: **verified**.
 - Manuscript axiom audit: **9/9 declarations verified**.
 
 The theorem is [`GraphReconstruction.colourThreshold`](GraphReconstruction/MainTheorem.lean).
