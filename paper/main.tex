@@ -30,7 +30,7 @@
 \end{tikzpicture}}}
 
 \begin{document}
-\title{Graph reconstruction from the colours observed by a random walk}
+\title{Graph reconstruction from the colours observed along a random walk}
 
 \author[]{Tuan-Minh Nguyen\orcidA{}}
 \address[T.-M. N.]{School of Mathematics, Monash University, 9 Rainforest Walk, Clayton 3800, Victoria, Australia}
@@ -48,7 +48,7 @@ We consider a simple random walk on an unknown connected simple graph with $n$ v
 \section{Introduction}\label{sec:intro}
 
 
-A simple random walk on a finite connected graph visits every vertex infinitely often. If the sequence of visited vertices were observed exactly, the adjacency structure of the graph would be recovered. Suppose now that each vertex is assigned a colour and that we observe only the colour of the vertex visited at each step. Even with this coarser information the graph can still be reconstructed, provided sufficiently many colours are used. This setting models the inference of network structure from trajectories recorded through a finite set of possible measurements. Benjamini, Kozma, Lov\'asz, Romik and Tardos \cite[Section~7, Problem~1]{BKLRT2006} asked how many colours are needed to recover an unknown graph from the sequence of colours observed by the walk, when the vertices are coloured independently and uniformly at random. In this paper, we give an answer to this question.
+A simple random walk on a finite connected graph visits every vertex infinitely often. If the sequence of visited vertices were observed exactly, the adjacency structure of the graph would be recovered. Suppose now that each vertex is assigned a colour and that we observe only the colour of the vertex visited at each step. Even with this coarser information the graph can still be reconstructed, provided sufficiently many colours are used. This setting models the inference of network structure from trajectories recorded through a finite set of possible measurements. Benjamini, Kozma, Lov\'asz, Romik and Tardos \cite[Section~7, Problem~1]{BKLRT2006} asked how many colours are needed to recover an unknown graph from the sequence of colours observed along the walk, when the vertices are coloured independently and uniformly at random. In this paper, we give an answer to this question.
 
 \subsection{Description of the model and main result}\label{sec:model}
 
@@ -56,7 +56,7 @@ Let $G=(V,E)$ be a connected simple graph with $n\ge 3$ vertices, and fix a vert
 \begin{equation}\label{eq:transition}
 P(x,y)=\frac{\1_{\{x\sim y\}}}{\deg(x)}, \quad x,y\in V.
 \end{equation}
-For an integer $m\ge 1$, let $[m]:=\{1,\ldots,m\}$. We assign to each vertex $x$ a colour $\xi(x)$ drawn independently and uniformly from $[m]$. The colouring $\xi=(\xi(x))_{x\in V}$ is independent of $X$. We define the \textbf{colour observation process} $Y=(Y_j)_{j\ge 0}$ by $Y_j=\xi(X_j)$. For $\ell\ge0$, a \textbf{colour word} of length $\ell+1$ is a tuple $(a_0,\ldots,a_\ell)\in[m]^{\ell+1}$.
+For an integer $m\ge 1$, let $[m]:=\{1,\ldots,m\}$. We assign to each vertex $x$ a colour $\xi(x)$ drawn independently and uniformly from $[m]$. The colouring $\xi=(\xi(x))_{x\in V}$ is independent of $X$. We define the \textbf{colour observation process} $Y=(Y_j)_{j\ge 0}$ by $Y_j=\xi(X_j)$. For $\ell\ge1$, a \textbf{colour word} of length $\ell$ is a tuple $(a_1,\ldots,a_\ell)\in[m]^{\ell}$.
 
 A related problem is scenery reconstruction, in which the graph is known and the goal is to recover its colouring. Benjamini and Kesten \cite{BK1996} studied when two sceneries on a given graph can be distinguished from the colours observed along a random walk. Matzinger \cite{M2005} proved almost sure reconstruction, up to translation and reflection, for a two-colour scenery on $\mathbb{Z}$ with independent, equally likely colour assignments. Micali and Zhu \cite{MZ2016} studied reconstruction from independent anonymous experiments in which repeated visits to the same state can be recognised within each experiment. In the present problem the graph itself is unknown, and the only information available about a visited vertex is its colour.
 
@@ -75,9 +75,9 @@ The upper bound uses the limiting frequencies of colour words of length at most 
 \begin{theorem}\label{thm:main}
 For every sequence of positive integers $m=m(n)$,
 $$
-\mathcal R_{n,m(n)}\longrightarrow0
+\mathcal R_{n,m(n)}\rightarrow0
 \quad\text{if and only if}\quad
-\frac{m(n)}{n^{4/3}}\longrightarrow\infty.
+\frac{m(n)}{n^{4/3}}\rightarrow\infty\quad\text{as $n\to\infty$}.
 $$
 If $m(n)/n^{4/3}\to0$, then $\mathcal R_{n,m(n)}\to1$.
 \end{theorem}
