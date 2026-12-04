@@ -1,6 +1,8 @@
 module
 
 public import GraphReconstruction.DeterministicReconstruction
+public import GraphReconstruction.UpperBoundRisk
+public import GraphReconstruction.LowerThreshold
 import Mathlib.Tactic
 
 /-!

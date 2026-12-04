@@ -2,7 +2,7 @@ module
 
 public import GraphReconstruction.ErgodicWords
 public import GraphReconstruction.ColouringConditions
-public import GraphReconstruction.LowerThreshold
+public import GraphReconstruction.RecordRisk
 import Mathlib.Tactic
 
 /-!
@@ -83,7 +83,7 @@ theorem matchesShortWords_ae (G : RootedGraph n) (ξ : VertexColouring n m) :
     ∀ᵐ y ∂fixedColourRecordLaw G ξ, matchesShortWords G ξ y := by
   exact ae_all_iff.mpr (fun k => empiricalColourWordFrequency_ae_record G ξ k.val)
 
-private def hasGoodMatch (y : ColourRecord m) : Prop :=
+def hasGoodMatch (y : ColourRecord m) : Prop :=
   ∃ (G : RootedGraph n) (ξ : VertexColouring n m),
     ¬ badReconstructionColouring G.graph.val ξ ∧ matchesShortWords G ξ y
 
@@ -211,7 +211,6 @@ theorem graphReconstructionRisk_le_of_shortWordData
     graphReconstructionRisk n m ≤
       12*((n:ℝ)/(m:ℕ) + (n:ℝ)^2/((m:ℕ):ℝ)^(3/2:ℝ) +
         (n:ℝ)^4/((m:ℕ):ℝ)^3) := by
-  classical
   letI : Nonempty (Fin (m:ℕ)) := ⟨⟨0,m.pos⟩⟩
   let G₀ : RootedGraph n := ⟨⟨⊤,SimpleGraph.connected_top⟩,⟨0,by omega⟩⟩
   letI : Nonempty (RootedGraph n) := ⟨G₀⟩
@@ -227,6 +226,7 @@ theorem graphReconstructionRisk_le_of_shortWordData
     change finiteMean (conditionalRecordEvent G r.noiseLaw A) ≤ _
     calc
       _ ≤ finiteMean (finiteEventIndicator E) := by
+        classical
         apply finiteMean_mono
         intro ξ
         by_cases h : badReconstructionColouring G.graph.val ξ
@@ -236,7 +236,10 @@ theorem graphReconstructionRisk_le_of_shortWordData
         · have hh : finiteEventIndicator E ξ = 0 := by simp [finiteEventIndicator,E,h]
           rw [hh]
           exact le_of_eq (shortWordDecoder_conditional_error_zero hdet fallback G ξ h)
-      _ = (colouringProbability E : ℝ) := finiteMean_indicator_colouringProbability E
+      _ = (colouringProbability E : ℝ) :=
+        finiteMean_indicator_colouringProbability_of_decidable E
+
+
       _ ≤ _ := by
         simpa only [E,Fintype.card_fin] using
           (colouringProbability_badReconstructionColouring_le (C := Fin (m:ℕ))

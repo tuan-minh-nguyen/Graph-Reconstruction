@@ -1,6 +1,7 @@
 module
 
 public import GraphReconstruction.MatchedClasses
+public import GraphReconstruction.PairDegreeRecovery
 import Mathlib.Tactic
 
 /-!
@@ -30,10 +31,12 @@ theorem neighbourColourCount_eq_sum_class (G : RootedGraph n)
     (ξ : VertexColouring n m) (u : Fin n) (a : Fin (m:ℕ)) :
     (neighbourColourCount G ξ u a:ℝ)=
       ∑ v : ColourVertices ξ a, walkEdgeIndicator G u v.val := by
-  classical
   rw [neighbourColourCount_eq_sum,Finset.sum_coe_sort]
   unfold colourClass
   rw [Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro v _
+  split_ifs <;> rfl
 
 theorem classTest_some_eq_proportion (G : RootedGraph n) (ξ : VertexColouring n m)
     (a : Fin (m:ℕ)) (b : SingletonColours ξ) (u : ColourVertices ξ a) :
@@ -63,7 +66,6 @@ theorem classAdjacency_test_pairing (G : RootedGraph n) (ξ : VertexColouring n 
       (classAdjacencyMatrix G ξ a b *ᵥ
         classTest (classDegreeWeight G ξ b) (classAnchorSets G ξ b) j) =
       totalDegree G*crossTestWordMass G ξ a b i j := by
-  classical
   unfold dotProduct
   simp only [Matrix.mulVec_apply_eq_sum,classAdjacencyMatrix,Matrix.of_apply]
   cases i with
@@ -73,8 +75,10 @@ theorem classAdjacency_test_pairing (G : RootedGraph n) (ξ : VertexColouring n 
       rw [crossTestWordMass,scaledStationaryListWordMass_two]
       simp only [classTest,one_mul,mul_one]
       unfold orderedColourEdges
-      rw [Nat.cast_sum,← Finset.sum_coe_sort]
-      simp_rw [neighbourColourCount_eq_sum_class]
+      rw [Nat.cast_sum]
+      simp_rw [neighbourColourCount_eq_sum_class,Finset.sum_coe_sort]
+      exact Finset.sum_coe_sort (colourClass ξ a)
+        (fun x => ∑ i ∈ colourClass ξ b, walkEdgeIndicator G x i)
     | some d =>
       rw [crossTestWordMass,scaledStationaryListWordMass_cons]
       simp_rw [classTest_some_eq_proportion,colourWordProbability_one_step]
@@ -89,33 +93,46 @@ theorem classAdjacency_test_pairing (G : RootedGraph n) (ξ : VertexColouring n 
       rw [← Finset.sum_filter]
       change (∑ v : ColourVertices ξ b, ∑ u : ColourVertices ξ a,
           walkEdgeIndicator G u.val v.val*neighbourColourProportion G ξ v.val d.val)=_
-      rw [← Finset.sum_coe_sort]
+      apply (Finset.sum_coe_sort (colourClass ξ b)
+        (fun v => ∑ u : ColourVertices ξ a,
+          walkEdgeIndicator G u.val v*neighbourColourProportion G ξ v d.val)).trans
+      rw [colourClass,Finset.sum_filter,Finset.sum_filter]
       apply Finset.sum_congr rfl
       intro v _
-      rw [← Finset.sum_mul,neighbourColourCount_eq_sum_class]
-      congr 1
-      apply Finset.sum_congr rfl
-      intro u _
-      rw [walkEdgeIndicator_symm G u.val v.val]
+      by_cases hv : ξ v=b
+      · simp only [hv,if_true]
+        rw [← Finset.sum_mul,neighbourColourCount_eq_sum_class]
+        congr 1
+        apply Finset.sum_congr rfl
+        intro u _
+        rw [walkEdgeIndicator_symm G u v]
+      · simp [hv]
   | some c =>
     cases j with
     | none =>
       rw [crossTestWordMass,scaledStationaryListWordMass_three]
-      simp only [classTest,one_mul,mul_one]
       simp_rw [classTest_some_eq_proportion]
-      rw [← Finset.sum_coe_sort]
+      simp only [classTest,one_mul,mul_one]
+      apply (Finset.sum_coe_sort (colourClass ξ a)
+        (fun u => neighbourColourProportion G ξ u c.val *
+          ∑ v : ColourVertices ξ b, walkEdgeIndicator G u v.val)).trans
       apply Finset.sum_congr rfl
       intro u _
       rw [← neighbourColourCount_eq_sum_class]
       unfold neighbourColourProportion
-      field_simp [ne_of_gt (walkDegree_pos G u.val)] <;> ring
+      field_simp [ne_of_gt (walkDegree_pos G u)] <;> ring
     | some d =>
       rw [crossTestWordMass,scaledStationaryListWordMass_four]
       simp_rw [classTest_some_eq_proportion,Finset.mul_sum]
-      rw [← Finset.sum_coe_sort]
+      apply (Finset.sum_coe_sort (colourClass ξ a)
+        (fun u => ∑ v : ColourVertices ξ b,
+          neighbourColourProportion G ξ u c.val *
+            (walkEdgeIndicator G u v.val*neighbourColourProportion G ξ v.val d.val))).trans
       apply Finset.sum_congr rfl
       intro u _
-      rw [← Finset.sum_coe_sort]
+      apply (Finset.sum_coe_sort (colourClass ξ b)
+        (fun v => neighbourColourProportion G ξ u c.val *
+          (walkEdgeIndicator G u v*neighbourColourProportion G ξ v d.val))).trans
       apply Finset.sum_congr rfl
       intro v _
       ring
@@ -175,10 +192,11 @@ theorem outsideColumn_mem_recoverySpace
         have hmem' := congrArg (fun T : Finset (Fin n) => (e v).val∈T) he
         have ha := Iff.of_eq hmem'
         simp only [mem_neighboursIn,(e v).property,true_and] at ha
-        exact G.graph.val.adj_comm.trans (ha.trans G.graph.val.adj_comm)
+        exact (G.graph.val.adj_comm _ _).trans (ha.trans (G.graph.val.adj_comm _ _))
       by_cases h : G.graph.val.Adj (e v).val z
       · simp [walkEdgeIndicator,classSubsetIndicator,h,hp.mpr h]
-      · simp [walkEdgeIndicator,classSubsetIndicator,h,fun hv => h (hp.mp hv)]
+      · have hmem : v∉S i := fun hv => h (hp.mp hv)
+        simp [walkEdgeIndicator,classSubsetIndicator,h,hmem]
     · left
       funext u
       have h : ¬G.graph.val.Adj (e u).val z := fun hu => hne ⟨u,hu⟩
@@ -265,11 +283,13 @@ theorem matchedColourClass_crossAdjacency (G H : RootedGraph n)
     exact congrArg Inv.inv (eb.smallDegrees hc v)
   have hKa : classRecoverySpace za Sa=K := by
     by_cases hc : Fintype.card U=3
-    · simp [classRecoverySpace,K,hc]
+    · have hc' : Fintype.card (ColourVertices ξ a)=3 := by simpa only [U] using hc
+      simp only [classRecoverySpace,K,hc',if_true]
     · rw [← hwa hc]
   have hLb : classRecoverySpace zb Sb=L := by
     by_cases hc : Fintype.card W=3
-    · simp [classRecoverySpace,L,hc]
+    · have hc' : Fintype.card (ColourVertices ξ b)=3 := by simpa only [W] using hc
+      simp only [classRecoverySpace,L,hc',if_true]
     · rw [← hwb hc]
   have hga (i j : SingletonColours ξ) :
       weightedIntersection wa (Sa i) (Sa j)=weightedIntersection za (Sa i) (Sa j) := by
@@ -299,8 +319,10 @@ theorem matchedColourClass_crossAdjacency (G H : RootedGraph n)
     have hh := outsideColumn_mem_recoverySpace G ξ hG b (Equiv.refl W) id
       Function.surjective_id Sb (fun _ _ => Iff.rfl) u.val
       (fun he => hab ((mem_colourClass.mp u.property).symm.trans he))
+    have hh' : (fun v : W => walkEdgeIndicator G v.val u.val)∈L := by
+      simpa only [L,wb,Function.comp_def,Equiv.refl_apply] using hh
     change (fun v : W => walkEdgeIndicator G u.val v.val)∈L
-    convert hh using 1
+    convert hh' using 1
     funext v
     exact walkEdgeIndicator_symm G u.val v.val
   have hBc (v : W) : B.col v∈K := by

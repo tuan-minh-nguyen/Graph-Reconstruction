@@ -42,7 +42,7 @@ theorem singletonVertex_colour (ξ : VertexColouring n m) (b : Fin (m:ℕ))
 theorem singletonVertex_isSingleton (ξ : VertexColouring n m) (b : Fin (m:ℕ))
     (hb : (colourClass ξ b).card=1) : singletonColourAt ξ (singletonVertex ξ b hb) := by
   intro v hv
-  rw [singletonVertex_colour] at hv
+  rw [singletonVertex_colour ξ b hb] at hv
   have hm := mem_colourClass.mpr hv
   rw [colourClass_eq_singletonVertex ξ b hb] at hm
   exact Finset.mem_singleton.mp hm
@@ -73,7 +73,7 @@ theorem neighbourColourCount_eq_singletonIndicator (G : RootedGraph n)
     (u : Fin n) :
     (neighbourColourCount G ξ u b:ℝ)=walkEdgeIndicator G u (singletonVertex ξ b hb) := by
   have h := neighbourColourCount_of_singleton G ξ (singletonVertex_isSingleton ξ b hb) u
-  rwa [singletonVertex_colour] at h
+  rwa [singletonVertex_colour ξ b hb] at h
 
 theorem singletonNeighbourSubset_card (G : RootedGraph n)
     (ξ : VertexColouring n m) (a b : Fin (m:ℕ)) (hb : (colourClass ξ b).card=1) :
@@ -109,7 +109,8 @@ theorem singletonNeighbourSubset_weightedIntersection (G : RootedGraph n)
   apply Finset.sum_congr rfl
   intro u _
   simp only [mem_singletonNeighbourSubset,neighbourColourProportion,
-    neighbourColourCount_eq_singletonIndicator,walkEdgeIndicator]
+    neighbourColourCount_eq_singletonIndicator G ξ b hb,
+    neighbourColourCount_eq_singletonIndicator G ξ c hc,walkEdgeIndicator]
   by_cases h₁ : G.graph.val.Adj u.val (singletonVertex ξ b hb) <;>
     by_cases h₂ : G.graph.val.Adj u.val (singletonVertex ξ c hc) <;>
     simp [h₁,h₂] <;> field_simp [ne_of_gt (walkDegree_pos G u.val)] <;> ring

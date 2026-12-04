@@ -5,7 +5,7 @@ Lean 4.33.1 formalisation of Theorem 1.1 of the manuscript
 by [Tuan-Minh Nguyen](https://sites.google.com/site/minhbsu/).
 This work answers an open question posed by Itai Benjamini, Gady Kozma,
 László Lovász, Dan Romik and Gábor Tardos (2006).
-The formalisation is in progress.
+The formalisation is complete.
 
 ## Model
 
@@ -48,11 +48,15 @@ all starting vertices. Then, for every sequence of positive integers $m=m(n)$,
 
 Moreover, if $m(n)/n^{4/3}\to0$, then $\mathcal R_{n,m(n)}\to1$.
 
-The full theorem has been assembled in candidate source form in
-[MainTheorem.lean](GraphReconstruction/MainTheorem.lean), including both
-limit statements. It has not yet passed compilation or the axiom audit.
+Both assertions are proved in
+[`GraphReconstruction.colourThreshold`](GraphReconstruction/MainTheorem.lean),
+using the actual minimax risk of the coloured-walk observation model. The
+auxiliary `graphReconstructionRiskAt` extends this risk by zero for $n<2$;
+this does not affect either limit or the manuscript's domain $n\ge3$.
 
 ## Verification
+
+[![Lean verification](https://github.com/tuan-minh-nguyen/Graph-Reconstruction/actions/workflows/lean.yml/badge.svg?branch=main)](https://github.com/tuan-minh-nguyen/Graph-Reconstruction/actions/workflows/lean.yml)
 
 Lean 4.33.1; dependencies are pinned in
 [lean-toolchain](lean-toolchain) and [lake-manifest.json](lake-manifest.json).
@@ -61,21 +65,24 @@ Mathlib is pinned at
 
 ### Verification status
 
-| Manuscript component | Formalised supporting results |
-| --- | --- |
-| Definition 1 | Isomorphism classes, measurable reconstruction rules with independent auxiliary randomness, minimax error, and a two-observation lower bound in [Risk.lean](GraphReconstruction/Risk.lean) |
-| Lemma 2.1(i) | Exact monochromatic probabilities and the bound for colour classes with at least four vertices in [Colouring.lean](GraphReconstruction/Colouring.lean) |
-| Proposition 2.2 | The weighted Gram-matrix rank test and uniqueness from weighted matrix pairings in [ReconstructionAlgebra.lean](GraphReconstruction/ReconstructionAlgebra.lean) |
-| Section 3.2 | Equality of finite colour-word probabilities under an abstract monochromatic four-vertex switch in [Switching.lean](GraphReconstruction/Switching.lean), and the joint probability for intersecting four-element sets in [Colouring.lean](GraphReconstruction/Colouring.lean) |
-| Sections 3.2–3.3 | The scalar rate bounds and their limits above and below the threshold in [Rates.lean](GraphReconstruction/Rates.lean) |
+- Theorem 1.1 (colour threshold): **verified**.
+- Lemma 2.1 (good-colouring bound): **verified**.
+- Proposition 2.2 (deterministic reconstruction): **verified**.
+- Actual finite colour-word ergodic theorem: **verified**.
+- Explicit lower-bound graph family, biased laws and variance estimates: **verified**.
+- Manuscript axiom audit: **9/9 declarations verified**.
 
-See [remaining obligations](REMAINING_OBLIGATIONS.md) for the manuscript-aligned work list and candidate source status. The new candidate modules are checked separately by CI and are not yet certified.
+The theorem is [`GraphReconstruction.colourThreshold`](GraphReconstruction/MainTheorem.lean).
+The default `import GraphReconstruction` exports it through
+[GraphReconstruction.lean](GraphReconstruction.lean).
+All checked results use only `propext`, `Classical.choice`, and `Quot.sound`;
+there are no `sorry`, `admit`, custom axioms, or native-computation shortcuts.
 
-The candidate sources cover the actual observation law, colouring lemma,
-finite-word ergodic theorem, deterministic graph reconstruction, lower-bound
-family and final theorem. They are intentionally outside the default library
-until the candidate build and [transitive axiom audit](GraphReconstruction/ManuscriptAudit.lean)
-succeed. Source-level completeness is not a certification of the proofs.
+An independent clean build compiled all 34 modules in the main theorem DAG,
+the default library entrypoint, and the
+[manuscript axiom audit](GraphReconstruction/ManuscriptAudit.lean).
+A separate recovery audit checked another 21 central declarations.
+See the [formalisation map](REMAINING_OBLIGATIONS.md) for the principal modules.
 
 ### Reproducing the checks
 
@@ -85,7 +92,12 @@ dependency cache and build the library:
 ```bash
 lake exe cache get
 lake build
+lake env lean GraphReconstruction/ManuscriptAudit.lean
 ```
+
+The first two commands restore dependencies and check the default library target.
+The audit prints the transitive axioms of the principal manuscript declarations;
+the CI workflow rejects any entry outside the allowed logical axioms.
 
 To recompile the manuscript:
 

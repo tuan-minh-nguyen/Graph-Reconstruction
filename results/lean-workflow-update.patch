@@ -1,0 +1,40 @@
+diff --git a/.github/workflows/lean.yml b/.github/workflows/lean.yml
+index 35845a5..e4a178d 100644
+--- a/.github/workflows/lean.yml
++++ b/.github/workflows/lean.yml
+@@ -34,7 +34,7 @@ jobs:
+           lint: "false"
+       - name: Check pinned configuration
+         run: git diff --exit-code -- lean-toolchain lakefile.toml lake-manifest.json
+-  candidate-proofs:
++  manuscript-chain:
+     runs-on: ubuntu-latest
+     timeout-minutes: 45
+     steps:
+@@ -45,12 +45,12 @@ jobs:
+           use-mathlib-cache: "true"
+           test: "false"
+           lint: "false"
+-      - name: Check candidate modules
++      - name: Compile all manuscript modules in DAG order
+         shell: bash
+         run: |
+           set -euo pipefail
+           failed=0
+-          for file in GraphReconstruction/ColouringWitnesses.lean GraphReconstruction/SmallClassRecovery.lean GraphReconstruction/LowerBoundFamily.lean GraphReconstruction/ObservationLaw.lean GraphReconstruction/LowerBoundEstimates.lean GraphReconstruction/ColouringConditions.lean GraphReconstruction/WordLaw.lean GraphReconstruction/LowerBoundRisk.lean GraphReconstruction/FamilySwitchLaw.lean GraphReconstruction/LowerThreshold.lean GraphReconstruction/FiniteHistoryErgodic.lean GraphReconstruction/ErgodicOccupation.lean GraphReconstruction/ErgodicWords.lean GraphReconstruction/UpperBoundRisk.lean GraphReconstruction/StationaryShortWords.lean GraphReconstruction/SingletonRecovery.lean GraphReconstruction/SmallFamilyMatching.lean GraphReconstruction/SingletonNeighbourRecovery.lean GraphReconstruction/PairDegreeRecovery.lean GraphReconstruction/CrossAdjacencyAlgebra.lean GraphReconstruction/MatchedClasses.lean GraphReconstruction/CrossAdjacencyRecovery.lean GraphReconstruction/InternalAdjacencyAlgebra.lean GraphReconstruction/DeterministicReconstruction.lean GraphReconstruction/MainTheorem.lean; do
++          for file in GraphReconstruction/ReconstructionAlgebra.lean GraphReconstruction/SmallClassRecovery.lean GraphReconstruction/PairDegreeAlgebra.lean GraphReconstruction/CrossAdjacencyAlgebra.lean GraphReconstruction/Colouring.lean GraphReconstruction/ColouringWitnesses.lean GraphReconstruction/ColouringConditions.lean GraphReconstruction/ReconstructionTypes.lean GraphReconstruction/Risk.lean GraphReconstruction/ObservationLaw.lean GraphReconstruction/WalkDegree.lean GraphReconstruction/PairDegreeRecovery.lean GraphReconstruction/Switching.lean GraphReconstruction/WordLaw.lean GraphReconstruction/FiniteHistoryErgodic.lean GraphReconstruction/ErgodicOccupation.lean GraphReconstruction/ErgodicWords.lean GraphReconstruction/StationaryShortWords.lean GraphReconstruction/SingletonRecovery.lean GraphReconstruction/SmallFamilyMatching.lean GraphReconstruction/SingletonNeighbourRecovery.lean GraphReconstruction/MatchedClasses.lean GraphReconstruction/CrossAdjacencyRecovery.lean GraphReconstruction/InternalAdjacencyAlgebra.lean GraphReconstruction/LowerBoundEstimates.lean GraphReconstruction/RecordRisk.lean GraphReconstruction/UpperBoundRisk.lean GraphReconstruction/DeterministicReconstruction.lean GraphReconstruction/LowerBoundFamily.lean GraphReconstruction/LowerBoundRisk.lean GraphReconstruction/FamilySwitchLaw.lean GraphReconstruction/Rates.lean GraphReconstruction/LowerThreshold.lean GraphReconstruction/MainTheorem.lean; do
+             if ! lake env lean -o ".lake/build/lib/lean/${file%.lean}.olean" "$file" 2>&1 | tee "$(basename "$file").log"; then failed=1; fi
+             if grep -E "declaration uses 'sorry'|sorryAx" "$(basename "$file").log"; then failed=1; fi
+           done
+@@ -78,9 +78,9 @@ jobs:
+                   raise SystemExit(f"Unexpected axioms for {name}: {sorted(unexpected)}")
+           print(f"Checked transitive axioms of {len(expected)} declarations.")
+           PY
+-      - name: Preserve candidate logs
++      - name: Preserve manuscript proof logs
+         if: always()
+         uses: actions/upload-artifact@v4
+         with:
+-          name: candidate-proof-logs
++          name: manuscript-proof-logs
+           path: "*.lean.log"

@@ -1,6 +1,8 @@
 module
 
 public import GraphReconstruction.CrossAdjacencyAlgebra
+public import GraphReconstruction.PairDegreeRecovery
+public import GraphReconstruction.SingletonNeighbourRecovery
 import Mathlib.Tactic
 
 /-!
@@ -73,8 +75,7 @@ theorem weightedIntersection_congr_equiv
   unfold weightedIntersection
   apply Fintype.sum_equiv e
   intro u
-  rw [hS,hT]
-  rfl
+  simp only [Function.comp_apply, hS u, hT u]
 
 /-- A matched class, with the degrees also matched when its size is at
 most two. -/
@@ -111,8 +112,8 @@ theorem exists_matchedColourClass (G H : RootedGraph n) (ξ η : VertexColouring
   have hsum : (∑ u : U, d u)=∑ u : U, d' u := by
     calc
       _ = colourDegreeSum G ξ a := by
-        unfold colourDegreeSum
-        rw [← Finset.sum_coe_sort] <;> rfl
+        simpa only [colourDegreeSum, d, U] using
+          (Finset.sum_coe_sort (colourClass ξ a) (fun u => walkDegree G u))
       _ = colourDegreeSum H η a := hS a
       _ = ∑ v : ColourVertices η a, walkDegree H v.val := by
         unfold colourDegreeSum

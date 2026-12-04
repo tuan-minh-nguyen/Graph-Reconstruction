@@ -1,6 +1,6 @@
 module
 
-public import GraphReconstruction.CrossAdjacencyRecovery
+public import GraphReconstruction.SmallClassRecovery
 public import Mathlib.Data.Fintype.Perm
 import Mathlib.Tactic
 
@@ -48,7 +48,7 @@ theorem singletonNeighbourColours_eq_iff (S : I → Finset U) (u v : U) :
 private def distinctNeighbourColourSets (S : I → Finset U) : Finset (Finset I) :=
   Finset.univ.image (singletonNeighbourColours S)
 
-private def neighbourColourSetWeight (S : I → Finset U) (w : U → ℝ)
+def neighbourColourSetWeight (S : I → Finset U) (w : U → ℝ)
     (p : Finset I) : ℝ :=
   ∑ u : U, if singletonNeighbourColours S u=p then w u else 0
 
@@ -126,7 +126,9 @@ theorem uniqueNeighbourColourSet_weight_eq (S : I → Finset U) (w z : U → ℝ
     rw [Finset.sum_eq_single u]
     · simp
     · intro v _ hv
-      simp [fun he => hv (hu v he)]
+      split_ifs with he
+      · exact (hv (hu v he)).elim
+      · rfl
     · simp
   rw [hsingle,hsingle] at h
   exact h
@@ -158,11 +160,11 @@ private theorem triangleAdj_edges (A : Fin 3 → Fin 3 → Bool)
   fin_cases i <;> fin_cases j <;>
     simp [triangleAdj,triangleEdges,hd,hs 1 0,hs 2 0,hs 2 1]
 
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 0 in
 /-- The finite check of all pairs of simple graphs on three vertices and
 all partitions represented by maps to Fin 3. We use kernel-checked
 decidable reflection; no native computation or extra axiom is required. -/
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 0 in
 private theorem triangle_internal_matching :
     ∀ (x y : Fin 3 → Bool) (p : Fin 3 → Fin 3),
       boolAdjTotal (triangleAdj x)=boolAdjTotal (triangleAdj y) →
@@ -188,7 +190,8 @@ theorem three_vertex_internal_matching
   let Q := (Finset.univ : Finset U).image p
   have hQ : Q.card≤3 := Finset.card_image_le.trans (by simpa [hU])
   let code : Q ↪ Fin 3 := Q.equivFin.toEmbedding.trans
-    ⟨fun i => ⟨i.val,i.isLt.trans_le hQ⟩,fun _ _ h => Fin.ext (congrArg Fin.val h)⟩
+    ⟨fun i => ⟨i.val,i.isLt.trans_le hQ⟩,
+      fun _ _ h => Fin.ext (congrArg (fun k : Fin 3 => k.val) h)⟩
   let q (i : Fin 3) : Fin 3 := code ⟨p (f.symm i),
     Finset.mem_image.mpr ⟨f.symm i,Finset.mem_univ _,rfl⟩⟩
   have hq (i j : Fin 3) : q i=q j ↔ p (f.symm i)=p (f.symm j) := by
@@ -233,12 +236,13 @@ theorem three_vertex_internal_matching
   let e : Equiv.Perm U := (f.trans g').trans f.symm
   refine ⟨e,?_,?_⟩
   · intro i
-    have h := (hq (g (f i)) (f i)).mp (hgp (f i))
-    simpa [e,g'] using h
+    change p (f.symm (g (f i)))=p i
+    simpa only [Equiv.symm_apply_apply] using (hq (g (f i)) (f i)).mp (hgp (f i))
   · intro i j
+    change A i j=B (f.symm (g (f i))) (f.symm (g (f j)))
     have h := hg (f i) (f j)
     rw [hA',hB'] at h
-    simpa [A',B',e,g'] using h
+    simpa only [A',B',Equiv.symm_apply_apply] using h
 
 /-- For fewer than three vertices, the total number of ordered adjacent
 pairs already determines the adjacency array on the given vertex set. -/
@@ -262,7 +266,7 @@ theorem small_internal_adjacency_eq
     have hab : A u v=B u v := by
       cases ha : A u v <;> cases hb : B u v <;> simp_all
     funext i j
-    rcases hall i with rfl|rfl <;> rcases hall j with rfl|rfl
+    rcases hall i with hi|hi <;> rcases hall j with hj|hj <;> rw [hi,hj]
     · rw [hAd,hBd]
     · exact hab
     · rw [hAs v u,hBs v u,hab]

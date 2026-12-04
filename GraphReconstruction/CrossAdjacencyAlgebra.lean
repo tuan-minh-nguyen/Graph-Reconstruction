@@ -1,6 +1,6 @@
 module
 
-public import GraphReconstruction.PairDegreeRecovery
+public import GraphReconstruction.PairDegreeAlgebra
 public import GraphReconstruction.ReconstructionAlgebra
 import Mathlib.Tactic
 
@@ -98,7 +98,7 @@ noncomputable def classTest (w : U → ℝ) (S : I → Finset U) : Option I → 
 degree weights and singleton-neighbour membership agree. -/
 def pairRecoverySpace (w : U → ℝ) (S : I → Finset U) : Submodule ℝ (U → ℝ) where
   carrier := {x | ∀ u v, w u=w v → (∀ i, u∈S i ↔ v∈S i) → x u=x v}
-  zero_mem' := by intros; rfl
+  zero_mem' := by simp
   add_mem' := by
     intro x y hx hy u v hw hs
     change x u+y u=x v+y v
@@ -230,10 +230,12 @@ private theorem pairSpace_test_separates (w : U → ℝ) (S : I → Finset U)
         have hp' := hp i
         by_cases hu : u∈S i <;> by_cases hv : v∈S i
         · exact (hi (by simp [hu,hv])).elim
-        · simp [classSubsetIndicator,hu,hv] at hp'
+        · simp only [classSubsetIndicator,hu,hv,if_true,if_false,mul_one,mul_zero,
+            zero_mul,add_zero,zero_add] at hp'
           have hu' := (mul_eq_zero.mp hp').resolve_left (ne_of_gt (hw u))
           exact ⟨hu',by linarith only [hsum',hu']⟩
-        · simp [classSubsetIndicator,hu,hv] at hp'
+        · simp only [classSubsetIndicator,hu,hv,if_true,if_false,mul_one,mul_zero,
+            zero_mul,add_zero,zero_add] at hp'
           have hv' := (mul_eq_zero.mp hp').resolve_left (ne_of_gt (hw v))
           exact ⟨by linarith only [hsum',hv'],hv'⟩
         · exact (hi (by simp [hu,hv])).elim
@@ -247,7 +249,7 @@ private theorem pairSpace_test_separates (w : U → ℝ) (S : I → Finset U)
     have he : (Finset.univ : Finset U)={u} := by
       ext v
       simp [hc v]
-    simpa only [he,Finset.sum_singleton] using hsum
+    simpa only [he,Finset.sum_singleton,Pi.zero_apply] using hsum
 
 /-- The constant test and the weighted singleton-neighbour indicators
 separate all allowable columns of a colour class of size at most three. -/
@@ -279,6 +281,7 @@ theorem small_column_mem_classRecoverySpace (w : U → ℝ) (S : I → Finset U)
     (h : ∀ u v, w u=w v → (∀ i, u∈S i ↔ v∈S i) → x u=x v) :
     x∈classRecoverySpace w S := by
   rw [classRecoverySpace,if_neg hU]
+  change ∀ u v, w u=w v → (∀ i, u∈S i ↔ v∈S i) → x u=x v
   exact h
 
 end ClassTests

@@ -69,19 +69,19 @@ theorem stationaryColourWordMass_two [MeasurableSpace C] [MeasurableSingletonCla
     (G : RootedGraph n) (ξ : Fin n → C) (a b : C) :
     stationaryColourWordMass G ξ (shortWordTwo a b) = stationaryListWordMass G ξ a [b] := by
   rw [stationaryColourWordMass_eq_list]
-  simp [shortWordTwo,shortWordOne,initialWordFirst,initialWordTail]
+  simp [shortWordTwo,shortWordOne,initialWordFirst,initialWordTail,initialAppend]
 
 theorem stationaryColourWordMass_three [MeasurableSpace C] [MeasurableSingletonClass C]
     (G : RootedGraph n) (ξ : Fin n → C) (a b c : C) :
     stationaryColourWordMass G ξ (shortWordThree a b c) = stationaryListWordMass G ξ a [b,c] := by
   rw [stationaryColourWordMass_eq_list]
-  simp [shortWordThree,shortWordTwo,shortWordOne,initialWordFirst,initialWordTail]
+  simp [shortWordThree,shortWordTwo,shortWordOne,initialWordFirst,initialWordTail,initialAppend]
 
 theorem stationaryColourWordMass_four [MeasurableSpace C] [MeasurableSingletonClass C]
     (G : RootedGraph n) (ξ : Fin n → C) (a b c d : C) :
     stationaryColourWordMass G ξ (shortWordFour a b c d) = stationaryListWordMass G ξ a [b,c,d] := by
   rw [stationaryColourWordMass_eq_list]
-  simp [shortWordFour,shortWordThree,shortWordTwo,shortWordOne,initialWordFirst,initialWordTail]
+  simp [shortWordFour,shortWordThree,shortWordTwo,shortWordOne,initialWordFirst,initialWordTail,initialAppend]
 
 /-- The number of neighbours of vertex u of the prescribed colour. -/
 noncomputable def neighbourColourCount (G : RootedGraph n) (ξ : Fin n → C)
@@ -214,7 +214,7 @@ theorem colourWordProbability_one_step (G : RootedGraph n) (ξ : Fin n → C)
 theorem scaledStationaryListWordMass_one (G : RootedGraph n) (ξ : Fin n → C) (a : C) :
     totalDegree G * stationaryListWordMass G ξ a [] =
       ∑ u ∈ colourClass ξ a, walkDegree G u := by
-  unfold stationaryListWordMass
+  unfold stationaryListWordMass colourClass
   rw [Finset.mul_sum,Finset.sum_filter]
   apply Finset.sum_congr rfl
   intro u _
@@ -224,7 +224,7 @@ theorem scaledStationaryListWordMass_one (G : RootedGraph n) (ξ : Fin n → C) 
 theorem scaledStationaryListWordMass_two (G : RootedGraph n) (ξ : Fin n → C) (a b : C) :
     totalDegree G * stationaryListWordMass G ξ a [b] =
       (orderedColourEdges G ξ a b : ℝ) := by
-  unfold stationaryListWordMass orderedColourEdges
+  unfold stationaryListWordMass orderedColourEdges colourClass
   rw [Finset.mul_sum,Nat.cast_sum,Finset.sum_filter]
   apply Finset.sum_congr rfl
   intro u _
@@ -276,7 +276,9 @@ theorem scaledStationaryListWordMass_three (G : RootedGraph n) (ξ : Fin n → C
     totalDegree G * stationaryListWordMass G ξ a [b,c] =
       ∑ v ∈ colourClass ξ b, walkDegree G v *
         neighbourColourProportion G ξ v a * neighbourColourProportion G ξ v c := by
-  rw [scaledStationaryListWordMass_cons,Finset.sum_filter]
+  rw [scaledStationaryListWordMass_cons]
+  unfold colourClass
+  rw [Finset.sum_filter]
   apply Finset.sum_congr rfl
   intro v _
   rw [colourWordProbability_one_step]
@@ -294,7 +296,9 @@ theorem scaledStationaryListWordMass_four (G : RootedGraph n) (ξ : Fin n → C)
         neighbourColourProportion G ξ u a * walkEdgeIndicator G u v *
           neighbourColourProportion G ξ v d := by
   classical
-  rw [scaledStationaryListWordMass_cons,Finset.sum_filter]
+  rw [scaledStationaryListWordMass_cons]
+  unfold colourClass
+  rw [Finset.sum_filter]
   apply Finset.sum_congr rfl
   intro u _
   rw [colourWordProbability_cons]

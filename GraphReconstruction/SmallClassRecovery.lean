@@ -108,7 +108,6 @@ theorem degree_pair_unique {a b c d : ℝ}
     sub_eq_zero.mp ((mul_eq_zero.mp hz).resolve_left (ne_of_gt (add_pos ha hb)))
   have hroot : (a - c) * (a - d) = 0 := by
     have hmul := congrArg (fun x : ℝ => a * x) hs
-    dsimp at hmul
     nlinarith only [hmul, hp]
   rcases mul_eq_zero.mp hroot with h | h
   · have hac := sub_eq_zero.mp h
@@ -180,10 +179,10 @@ private theorem trivial_subsets_same_card :
       (A = ∅ ∧ B = ∅) ∨ (A = Finset.univ ∧ B = Finset.univ) := by
   decide
 
-/-- Every injective partial function on three vertices extends to a permutation.
-We express the partial function with an option-valued function. -/
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
+/-- Every injective partial function on three vertices extends to a permutation.
+We express the partial function with an option-valued function. -/
 private theorem extend_three_partial :
     ∀ f : Fin 3 → Option (Fin 3),
       (∀ x y z : Fin 3, f x = some z → f y = some z → x = y) →

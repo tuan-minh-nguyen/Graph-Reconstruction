@@ -1,6 +1,8 @@
 module
 
 public import GraphReconstruction.InternalAdjacencyAlgebra
+public import GraphReconstruction.CrossAdjacencyRecovery
+public import GraphReconstruction.UpperBoundRisk
 import Mathlib.Tactic
 
 /-!
@@ -59,7 +61,7 @@ theorem internalBoolAdjacency_total (G : RootedGraph n) (ξ : VertexColouring n 
     boolAdjTotal (internalBoolAdjacency G ξ a)=orderedColourEdges G ξ a a := by
   unfold boolAdjTotal orderedColourEdges
   simp_rw [internalBoolAdjacency_degree]
-  rw [Finset.sum_coe_sort]
+  exact Finset.sum_coe_sort (colourClass ξ a) (fun u => neighbourColourCount G ξ u a)
 
 theorem boolAdjDegree_relabel {U W : Type*} [Fintype U] [Fintype W]
     (e : U ≃ W) (A : W → W → Bool) (u : U) :
@@ -95,7 +97,9 @@ theorem matched_outsideColourCount_eq (G H : RootedGraph n)
     unfold walkEdgeIndicator
     by_cases hp : G.graph.val.Adj u.val v.val
     · simp [hp,ha.mp hp]
-    · simp [hp,fun hh => hp (ha.mpr hh)]
+    · have hn : ¬H.graph.val.Adj ((e a).equiv u).val ((e b).equiv v).val :=
+        fun hh => hp (ha.mpr hh)
+      simp [hp,hn]
   exact_mod_cast he
 
 /-- Equal total degrees and equal counts of outside neighbours determine
@@ -159,7 +163,7 @@ theorem triple_sameAnchors_outsideAdj (G : RootedGraph n)
         G.graph.val.Adj w.val y ↔ G.graph.val.Adj w.val z := by
       have hh := Iff.of_eq (congrArg (fun s : Finset (Fin n) => w.val∈s) he)
       simp only [mem_neighboursIn,w.property,true_and] at hh
-      exact (G.graph.val.adj_comm).trans (hh.trans (G.graph.val.adj_comm))
+      exact (G.graph.val.adj_comm _ _).trans (hh.trans (G.graph.val.adj_comm _ _))
     exact (hAdj u).symm.trans (hsame.trans (hAdj v))
   · have hnot (w : ColourVertices ξ a) : ¬G.graph.val.Adj w.val z := by
       intro ha
@@ -321,9 +325,11 @@ theorem shortWordDataDeterminesGraph (n : ℕ) [Nontrivial (Fin n)] (m : ℕ+) :
     have hv : v∈colourClass ξ (ξ u) := mem_colourClass.mpr he.symm
     have hh := (hp (ξ u)).2 (⟨u,mem_colourClass.mpr rfl⟩ : ColourVertices ξ (ξ u))
       (⟨v,hv⟩ : ColourVertices ξ (ξ u))
-    have hmapv : f v=((e (ξ u)).equiv (p (ξ u) ⟨v,hv⟩)).val := hmap _ _
-    have hmapu : f u=((e (ξ u)).equiv (p (ξ u) ⟨u,mem_colourClass.mpr rfl⟩)).val := hmap _ _
-    rw [← hmapu,← hmapv] at hh
+    have hmapv : f v=((e (ξ u)).equiv (p (ξ u) ⟨v,hv⟩)).val :=
+      hmap (ξ u) (⟨v,hv⟩ : ColourVertices ξ (ξ u))
+    have hmapu : f u=((e (ξ u)).equiv (p (ξ u) ⟨u,mem_colourClass.mpr rfl⟩)).val :=
+      hmap (ξ u) (⟨u,mem_colourClass.mpr rfl⟩ : ColourVertices ξ (ξ u))
+    rw [hmapu,hmapv]
     exact hh.symm
   · rw [hmap,hmap]
     have h₁ : ξ v'.val≠a := fun hh => hab (hh.symm.trans (mem_colourClass.mp v'.property))
@@ -332,7 +338,8 @@ theorem shortWordDataDeterminesGraph (n : ℕ) [Nontrivial (Fin n)] (m : ℕ+) :
       (hp a).1 u' v'.val h₁
     have hd : G.graph.val.Adj (p a u').val v'.val ↔
         G.graph.val.Adj (p a u').val (p b v').val :=
-      G.graph.val.adj_comm.trans (((hp b).1 v' (p a u').val h₂).trans G.graph.val.adj_comm)
+      (G.graph.val.adj_comm _ _).trans
+        (((hp b).1 v' (p a u').val h₂).trans (G.graph.val.adj_comm _ _))
     have hf := matchedColourClass_crossAdjacency G H ξ η hG hH h a b hab (e a) (e b)
       (p a u') (p b v')
     exact (hc.trans (hd.trans hf)).symm

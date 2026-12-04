@@ -5,3 +5,4 @@ public import GraphReconstruction.Rates
 public import GraphReconstruction.ReconstructionAlgebra
 public import GraphReconstruction.Risk
 public import GraphReconstruction.Switching
+public import GraphReconstruction.MainTheorem

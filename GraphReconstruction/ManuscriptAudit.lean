@@ -1,6 +1,6 @@
 module
 
-import GraphReconstruction.MainTheorem
+import GraphReconstruction
 
 #print axioms GraphReconstruction.colourThreshold
 #print axioms GraphReconstruction.colourThreshold_iff

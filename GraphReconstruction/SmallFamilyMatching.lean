@@ -30,7 +30,7 @@ variable {U W I : Type*} [Fintype U] [Fintype W]
 private noncomputable def embedInThree (U : Type*) [Fintype U]
     (h : Fintype.card U ≤ 3) : U ↪ Fin 3 :=
   (Fintype.equivFin U).toEmbedding.trans
-    ⟨fun i => ⟨i.val,i.isLt.trans_le h⟩,fun _ _ he => Fin.ext (congrArg Fin.val he)⟩
+    ⟨fun i => ⟨i.val,i.isLt.trans_le h⟩,fun _ _ he => Fin.ext (congrArg (fun z : Fin 3 => z.val) he)⟩
 
 private theorem mapped_subset_family_unique
     (S : I → Finset U) (T : I → Finset W)
@@ -149,17 +149,19 @@ theorem small_subset_family_equiv
     | none =>
       cases j with
       | none =>
-        change Disjoint (Finset.univ : Finset U) Finset.univ ↔
-          Disjoint (Finset.univ : Finset W) Finset.univ
-        simp only [Finset.disjoint_univ_left,← Finset.card_eq_zero,Finset.card_univ,hcard]
+        have hempty : (Finset.univ : Finset U)=∅ ↔ (Finset.univ : Finset W)=∅ := by
+          rw [← Finset.card_eq_zero,← Finset.card_eq_zero,
+            Finset.card_univ,Finset.card_univ,hcard]
+        change Disjoint (⊤ : Finset U) ⊤ ↔ Disjoint (⊤ : Finset W) ⊤
+        exact top_disjoint.trans (hempty.trans top_disjoint.symm)
       | some j =>
-        change Disjoint Finset.univ (S j) ↔ Disjoint Finset.univ (T j)
-        simpa only [Finset.disjoint_univ_left] using hzero j
+        change Disjoint (⊤ : Finset U) (S j) ↔ Disjoint (⊤ : Finset W) (T j)
+        simpa only [top_disjoint,Finset.bot_eq_empty] using hzero j
     | some i =>
       cases j with
       | none =>
-        change Disjoint (S i) Finset.univ ↔ Disjoint (T i) Finset.univ
-        simpa only [Finset.disjoint_univ_right] using hzero i
+        change Disjoint (S i) (⊤ : Finset U) ↔ Disjoint (T i) (⊤ : Finset W)
+        simpa only [disjoint_top,Finset.bot_eq_empty] using hzero i
       | some j => exact hd i j
   obtain ⟨e,h⟩ := mapped_subset_family_unique S' T' hU hW hc' he' hd'
   let f := embedInThree U hU
@@ -178,8 +180,11 @@ theorem small_subset_family_equiv
   have hFs : Function.Surjective F := by
     intro w
     have hw : g w∈(T' none).map g := Finset.mem_map_of_mem g (Finset.mem_univ _)
+    have hw' : e (e.symm (g w))∈(T' none).map g := by
+      rw [e.apply_symm_apply]
+      exact hw
     have hh : e.symm (g w)∈(S' none).map f :=
-      (h none (e.symm (g w))).mpr (by simpa using hw)
+      (h none (e.symm (g w))).mpr hw'
     obtain ⟨u,_,hu⟩ := Finset.mem_map.mp hh
     refine ⟨u,g.injective ?_⟩
     rw [hF,hu,e.apply_symm_apply]

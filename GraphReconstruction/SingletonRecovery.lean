@@ -1,7 +1,7 @@
 module
 
 public import GraphReconstruction.StationaryShortWords
-public import GraphReconstruction.UpperBoundRisk
+public import GraphReconstruction.ReconstructionTypes
 import Mathlib.Tactic
 
 /-!
@@ -133,7 +133,7 @@ theorem totalDegree_le_of_equal_pairMass (G H : RootedGraph n)
       exact mul_pos (totalDegree_pos H) hp
     have hp' : 0 < orderedColourEdges H η (ξ u) (ξ v) := by exact_mod_cast hpos
     omega
-  apply (mul_le_mul_right hp).mp
+  apply (mul_le_mul_iff_left₀ hp).mp
   rw [hg,hh]
   exact_mod_cast hcount
 
@@ -189,7 +189,8 @@ theorem unitOrderedColourEdges_witness (G : RootedGraph n) (ξ : VertexColouring
   obtain ⟨u,hu,hne⟩ := hex
   have hu' : neighbourColourCount G ξ u b ≤ 1 := by
     rw [← hs]
-    exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) hu
+    exact Finset.single_le_sum (f := fun w => neighbourColourCount G ξ w b)
+      (fun _ _ => Nat.zero_le _) hu
   have hone : neighbourColourCount G ξ u b=1 := by omega
   refine ⟨u,hu,hone,?_⟩
   intro v hv hne'
