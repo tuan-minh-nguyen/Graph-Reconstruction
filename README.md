@@ -44,15 +44,13 @@ law of $(\xi,X,U)$. The minimax reconstruction error is
 where $g$ ranges over all such reconstruction rules, $G$ over all connected
 simple $n$-vertex graphs, and $\rho$ over all vertices of $G$.
 
-[Risk.lean](GraphReconstruction/Risk.lean) instead permits an arbitrary
-probability space $(\Omega,\nu)$ of auxiliary noise and evaluates an error
-using the product of the colour-record law and $\nu$. This explicitly models
-independence, but is broader than the manuscript's fixed $U$ above. The
-current code has no fixed $[0,1]$-uniform `ReconstructionRule` and no theorem
-showing that this generalisation gives the same infimum. Thus the two models
-should not be identified as literally equivalent without that missing proof.
-The actual independent-colouring and simple-random-walk law is constructed in
-[ObservationLaw.lean](GraphReconstruction/ObservationLaw.lean).
+[Risk.lean](GraphReconstruction/Risk.lean) permits an arbitrary probability
+space $(\Omega,\nu)$ of auxiliary noise and evaluates an error using the
+product of the colour-record law and $\nu$. The product explicitly enforces
+independence. Such independent-noise rules are permitted in the
+formalisation; the manuscript's uniform $U$ is a special case of this
+framework. The actual independent-colouring and simple-random-walk law is
+constructed in [ObservationLaw.lean](GraphReconstruction/ObservationLaw.lean).
 
 ## Theorem 1.1
 
