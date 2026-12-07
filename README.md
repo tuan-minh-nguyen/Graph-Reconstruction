@@ -26,18 +26,37 @@ Y_j=\xi(X_j),\qquad j\ge0,
 
 and aim to recover $G$ up to graph isomorphism.
 
-The observation space, isomorphism classes, reconstruction rules with
-independent auxiliary randomness, and minimax error are defined in
-[Risk.lean](GraphReconstruction/Risk.lean). Uniform vertex colourings and
-monochromatic events are developed in
-[Colouring.lean](GraphReconstruction/Colouring.lean).
+## Definition 1 — Minimax reconstruction error
+
+Write $[G]$ for the isomorphism class of $G$. Let $m\ge1$ and let $U$ be
+uniformly distributed on $[0,1]$, independently of $\xi$ and $X$. A
+**reconstruction rule** is $\widehat G=g(Y,U)$, where $g$ is a measurable map
+from $[m]^{\mathbb Z_{\ge0}}\times[0,1]$ to the isomorphism classes of
+connected simple $n$-vertex graphs. Write $\mathbb P_{G,\rho}$ for the joint
+law of $(\xi,X,U)$. The minimax reconstruction error is
+
+```math
+\mathcal R_{n,m}
+:=\inf_g\sup_{G,\rho}
+\mathbb P_{G,\rho}\!\left(g(Y,U)\ne[G]\right),
+```
+
+where $g$ ranges over all such reconstruction rules, $G$ over all connected
+simple $n$-vertex graphs, and $\rho$ over all vertices of $G$.
+
+[Risk.lean](GraphReconstruction/Risk.lean) instead permits an arbitrary
+probability space $(\Omega,\nu)$ of auxiliary noise and evaluates an error
+using the product of the colour-record law and $\nu$. This explicitly models
+independence, but is broader than the manuscript's fixed $U$ above. The
+current code has no fixed $[0,1]$-uniform `ReconstructionRule` and no theorem
+showing that this generalisation gives the same infimum. Thus the two models
+should not be identified as literally equivalent without that missing proof.
+The actual independent-colouring and simple-random-walk law is constructed in
+[ObservationLaw.lean](GraphReconstruction/ObservationLaw.lean).
 
 ## Theorem 1.1
 
-Let $\mathcal R_{n,m}$ be the infimum over all measurable reconstruction rules
-of the worst-case probability of returning an incorrect isomorphism class,
-where the worst case ranges over all connected simple $n$-vertex graphs and
-all starting vertices. Then, for every sequence of positive integers $m=m(n)$,
+For every sequence of positive integers $m=m(n)$,
 
 ```math
 \mathcal R_{n,m(n)}\longrightarrow0
@@ -48,10 +67,11 @@ all starting vertices. Then, for every sequence of positive integers $m=m(n)$,
 Moreover, if $m(n)/n^{4/3}\to0$, then $\mathcal R_{n,m(n)}\to1$.
 
 Both assertions are proved in
-[`GraphReconstruction.colourThreshold`](GraphReconstruction/MainTheorem.lean),
-using the actual minimax risk of the coloured-walk observation model. The
-auxiliary `graphReconstructionRiskAt` extends this risk by zero for $n<2$;
-this does not affect either limit or the manuscript's domain $n\ge3$.
+[`GraphReconstruction.colourThreshold`](GraphReconstruction/MainTheorem.lean)
+for the actual coloured-walk observation law under the independent-noise
+model described above. The auxiliary `graphReconstructionRiskAt` extends this
+risk by zero for $n<2$; this does not affect either limit or the manuscript's
+domain $n\ge3$.
 
 ## Verification
 
